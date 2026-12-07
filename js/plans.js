@@ -50,20 +50,20 @@ window.DIET_PLANS = {
         id: 'cafe', name: 'Café Ultra-Proteico', time: '07:30',
         options: [
           {
-            label: 'A • Claras + Bowl Morango',
+            label: 'A • Ovos + Cottage + Morango',
             items: [
-              { foodId: 'ovo_inteiro', qty: 50 },
-              { foodId: 'clara_ovo', qty: 180 },
+              { foodId: 'ovo_inteiro', qty: 100 },
+              { foodId: 'cottage_zl', qty: 100 },
               { foodId: 'espinafre_couve', qty: 40 },
               { foodId: 'iogurte_zl', qty: 170 },
               { foodId: 'morango', qty: 180 }
             ]
           },
           {
-            label: 'B • Omelete Cottage',
+            label: 'B • Omelete Ovos + Frango',
             items: [
-              { foodId: 'ovo_inteiro', qty: 50 },
-              { foodId: 'clara_ovo', qty: 180 },
+              { foodId: 'ovo_inteiro', qty: 100 },
+              { foodId: 'frango_peito', qty: 60 },
               { foodId: 'cottage_zl', qty: 60 },
               { foodId: 'melao_melancia', qty: 200 }
             ]
@@ -165,13 +165,12 @@ window.DIET_PLANS = {
             ]
           },
           {
-            label: 'C • Omeletão de Claras',
+            label: 'C • Omeletão Ovos + Frango',
             items: [
-              { foodId: 'ovo_inteiro', qty: 50 },
-              { foodId: 'clara_ovo', qty: 240 },
+              { foodId: 'ovo_inteiro', qty: 150 },
+              { foodId: 'frango_peito', qty: 80 },
               { foodId: 'espinafre_couve', qty: 120 },
-              { foodId: 'batata_inglesa', qty: 140 },
-              { foodId: 'azeite', qty: 4 }
+              { foodId: 'batata_inglesa', qty: 140 }
             ]
           }
         ]
@@ -221,8 +220,7 @@ window.DIET_PLANS = {
           {
             label: 'A • Mediterrâneo',
             items: [
-              { foodId: 'ovo_inteiro', qty: 100 },
-              { foodId: 'clara_ovo', qty: 65 },
+              { foodId: 'ovo_inteiro', qty: 150 },
               { foodId: 'espinafre_couve', qty: 30 },
               { foodId: 'azeite', qty: 4 },
               { foodId: 'pao_integral', qty: 50 },
@@ -234,8 +232,7 @@ window.DIET_PLANS = {
           {
             label: 'B • Crepioca Chia',
             items: [
-              { foodId: 'ovo_inteiro', qty: 100 },
-              { foodId: 'clara_ovo', qty: 65 },
+              { foodId: 'ovo_inteiro', qty: 150 },
               { foodId: 'tapioca', qty: 30 },
               { foodId: 'chia_linhaca', qty: 5 },
               { foodId: 'minas_zl', qty: 40 },
@@ -344,8 +341,7 @@ window.DIET_PLANS = {
           {
             label: 'B • Omelete Rápida',
             items: [
-              { foodId: 'ovo_inteiro', qty: 150 },
-              { foodId: 'clara_ovo', qty: 65 },
+              { foodId: 'ovo_inteiro', qty: 200 },
               { foodId: 'minas_zl', qty: 30 },
               { foodId: 'batata_doce', qty: 150 },
               { foodId: 'salada_verde', qty: 120 }
@@ -408,12 +404,11 @@ window.DIET_PLANS = {
         id: 'cafe', name: 'Café da Manhã Proteico', time: '07:30',
         options: [
           {
-            label: 'A • Omelete + Bowl',
+            label: 'A • Ovos + Cottage + Bowl',
             items: [
-              { foodId: 'ovo_inteiro', qty: 50 },
-              { foodId: 'clara_ovo', qty: 140 },
+              { foodId: 'ovo_inteiro', qty: 150 },
+              { foodId: 'cottage_zl', qty: 60 },
               { foodId: 'espinafre_couve', qty: 30 },
-              { foodId: 'azeite', qty: 2 },
               { foodId: 'pao_integral', qty: 25 },
               { foodId: 'iogurte_zl', qty: 170 },
               { foodId: 'aveia', qty: 10 },
@@ -421,13 +416,12 @@ window.DIET_PLANS = {
             ]
           },
           {
-            label: 'B • Crepioca Enxuta',
+            label: 'B • Crepioca Proteica',
             items: [
-              { foodId: 'ovo_inteiro', qty: 50 },
-              { foodId: 'clara_ovo', qty: 140 },
+              { foodId: 'ovo_inteiro', qty: 150 },
               { foodId: 'tapioca', qty: 25 },
               { foodId: 'chia_linhaca', qty: 5 },
-              { foodId: 'cottage_zl', qty: 50 },
+              { foodId: 'cottage_zl', qty: 80 },
               { foodId: 'melao_melancia', qty: 200 }
             ]
           },
@@ -527,9 +521,8 @@ window.DIET_PLANS = {
           {
             label: 'B • Omeletão + Batata',
             items: [
-              { foodId: 'ovo_inteiro', qty: 100 },
-              { foodId: 'clara_ovo', qty: 160 },
-              { foodId: 'cottage_zl', qty: 40 },
+              { foodId: 'ovo_inteiro', qty: 200 },
+              { foodId: 'cottage_zl', qty: 80 },
               { foodId: 'batata_inglesa', qty: 160 },
               { foodId: 'salada_verde', qty: 150 }
             ]
@@ -714,8 +707,7 @@ window.DIET_PLANS = {
           {
             label: 'B • Omelete + Abacate + Pão',
             items: [
-              { foodId: 'ovo_inteiro', qty: 150 },
-              { foodId: 'clara_ovo', qty: 90 },
+              { foodId: 'ovo_inteiro', qty: 200 },
               { foodId: 'minas_zl', qty: 40 },
               { foodId: 'pao_integral', qty: 75 },
               { foodId: 'abacate', qty: 60 },

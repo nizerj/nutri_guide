@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.0.0';
+  const APP_VERSION = '3.1.0';
   let uidCounter = 1;
 
   function makeUid(prefix) {
@@ -389,7 +389,7 @@
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0b1117' : '#f8fafc');
+    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#16231c' : '#f4f6f8');
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
   }
@@ -569,17 +569,12 @@
       ${dietBreakBanner}
 
       <section class="card summary-card">
+        <div class="sh-card-label">Refeição</div>
         <div class="summary-top">
-          <div class="ring-wrap">
-            <svg viewBox="0 0 96 96" class="kcal-ring">
-              <circle cx="48" cy="48" r="40" class="ring-bg"/>
-              <circle cx="48" cy="48" r="40" class="ring-fg ${remKcal < -80 ? 'over' : ''}"
-                stroke-dasharray="251.2" stroke-dashoffset="${dashOffset}"/>
-            </svg>
-            <div class="ring-center">
-              <div class="ring-val">${consumed.kcal}</div>
-              <div class="ring-lbl">/ ${targets.kcal}</div>
-            </div>
+          <div class="sh-hero-kcal">
+            <div class="sh-big-num ${remKcal < -80 ? 'over' : ''}">${consumed.kcal.toLocaleString('pt-BR')}</div>
+            <div class="sh-big-sub">${targets.kcal.toLocaleString('pt-BR')} kcal</div>
+            <div class="sh-rem-pill">${remKcal >= 0 ? `Faltam ${remKcal} kcal` : `+${Math.abs(remKcal)} kcal acima`}</div>
           </div>
           <div class="macro-bars">
             <div class="macro-row">
@@ -597,7 +592,7 @@
           </div>
         </div>
 
-        <!-- Rastreador de Micronutrientes Genéticos (Genera DNA) -->
+        <!-- Rastreador de Micronutrientes -->
         <div class="micro-strip">
           <div class="micro-pill"><span>Fibras</span><strong>${consumed.fib}/35g</strong><div class="mini-bar"><div style="width:${fibPct}%"></div></div></div>
           <div class="micro-pill"><span>Vit C</span><strong>${consumed.vitC}/150mg</strong><div class="mini-bar"><div style="width:${vitCPct}%"></div></div></div>
@@ -624,32 +619,30 @@
 
       <section class="card water-card">
         <div class="water-head">
-          <div>
-            <strong>💧 Hidratação</strong>
-            <span class="muted-sm"> • Meta ${(targets.waterMl / 1000).toFixed(1)} L</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <strong class="water-val">${(day.waterMl / 1000).toFixed(2)} L</strong>
-            <button class="opt-pill" onclick="NutriApp.openRemindersModal()" title="Lembretes nativos">🔔</button>
-          </div>
+          <span class="sh-card-label" style="margin:0;">Água</span>
+          <button class="opt-pill" onclick="NutriApp.openRemindersModal()" title="Lembretes nativos">🔔 Alertas</button>
         </div>
-        <div class="bar"><div class="bar-fill water" style="width:${waterPct}%"></div></div>
+        <div class="sh-water-hero">
+          <div class="sh-big-num">${day.waterMl.toLocaleString('pt-BR')}</div>
+          <div class="sh-big-sub">${targets.waterMl.toLocaleString('pt-BR')} ml</div>
+        </div>
+        <div class="bar" style="margin:8px 0 12px;"><div class="bar-fill water" style="width:${waterPct}%"></div></div>
         <div class="water-btns">
-          <button class="chip-btn" onclick="NutriApp.addWater(250)">+250 ml</button>
-          <button class="chip-btn" onclick="NutriApp.addWater(500)">+500 ml</button>
-          <button class="chip-btn ghost" onclick="NutriApp.addWater(-250)">−250 ml</button>
+          <button class="chip-btn sh-pill-btn" onclick="NutriApp.addWater(250)">+ 250 ml</button>
+          <button class="chip-btn sh-pill-btn" onclick="NutriApp.addWater(500)">+ 500 ml</button>
+          <button class="chip-btn sh-pill-btn ghost" onclick="NutriApp.addWater(-250)">− 250 ml</button>
         </div>
       </section>
 
       <section class="card supp-card">
-        <div class="section-head" style="margin-bottom:6px;">
-          <div>
-            <strong>💊 Suplementos Genera</strong>
-            ${suppStreak > 0 ? `<span class="chip chip-green" style="margin-left:6px;">🔥 ${suppStreak}d</span>` : ''}
+        <div class="section-head" style="margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sh-card-label" style="margin:0;">Suplementos</span>
+            ${suppStreak > 0 ? `<span class="chip chip-green">🔥 ${suppStreak}d</span>` : ''}
           </div>
-          <button class="text-btn" onclick="NutriApp.addCustomSupplement()">+ Novo</button>
+          <button class="text-btn" onclick="NutriApp.openSupplementsModal()">✎ Editar</button>
         </div>
-        <div class="supp-grid">${suppPills}</div>
+        <div class="supp-grid">${suppPills || '<span class="muted-sm">Nenhum suplemento. Toque em Editar para adicionar.</span>'}</div>
       </section>
 
       ${mealsHtml}
@@ -893,13 +886,28 @@
         </div>
       </section>
 
-      <section class="kpi-grid-app">
-        <div class="kpi-tile"><span class="kpi-l">Peso</span><strong>${latest.weightKg} kg</strong><span class="muted-sm">Meta: 76–80 kg</span></div>
-        <div class="kpi-tile"><span class="kpi-l">Gordura</span><strong>${latest.bodyFatPct}%</strong><span class="muted-sm">${latest.fatMassKg} kg</span></div>
-        <div class="kpi-tile"><span class="kpi-l">Massa Magra</span><strong>${latest.leanMassKg} kg</strong><span class="muted-sm">Músculo ${latest.muscleMassKg} kg</span></div>
-        <div class="kpi-tile"><span class="kpi-l">Água Corp.</span><strong>${latest.waterPct}%</strong><span class="muted-sm">Alvo: &gt;55%</span></div>
-        <div class="kpi-tile"><span class="kpi-l">Visceral</span><strong>${latest.visceralFat}</strong><span class="muted-sm">Alvo: &lt;8,0</span></div>
-        <div class="kpi-tile"><span class="kpi-l">TMB / IMC</span><strong>${latest.bmrKcal}</strong><span class="muted-sm">IMC ${latest.bmi}</span></div>
+      <section class="card sh-comp-card">
+        <div class="section-head" style="margin-bottom:10px;">
+          <span class="sh-card-label" style="margin:0;">Composição corporal</span>
+          <span class="muted-sm">TMB ${latest.bmrKcal} • IMC ${latest.bmi}</span>
+        </div>
+        <div class="sh-comp-row">
+          <div class="sh-comp-left"><span class="sh-dot orange">⚖️</span><strong>${String(latest.weightKg).replace('.', ',')}</strong><span class="muted-sm">kg</span></div>
+          <div class="sh-seg-bar"><div class="sh-seg-fill" style="width:${Math.min(100, Math.round((latest.weightKg / 120) * 100))}%"></div></div>
+        </div>
+        <div class="sh-comp-row">
+          <div class="sh-comp-left"><span class="sh-dot green">💪</span><strong>${String(latest.muscleMassKg).replace('.', ',')}</strong><span class="muted-sm">kg</span></div>
+          <div class="sh-seg-bar"><div class="sh-seg-fill green" style="width:${Math.min(100, Math.round((latest.muscleMassKg / 80) * 100))}%"></div></div>
+        </div>
+        <div class="sh-comp-row">
+          <div class="sh-comp-left"><span class="sh-dot amber">🔥</span><strong>${String(latest.bodyFatPct).replace('.', ',')}</strong><span class="muted-sm">%</span></div>
+          <div class="sh-seg-bar"><div class="sh-seg-fill" style="width:${Math.min(100, Math.round((latest.bodyFatPct / 45) * 100))}%"></div></div>
+        </div>
+        <div class="sh-comp-meta">
+          <span>Água: <strong>${latest.waterPct}%</strong> (alvo &gt;55%)</span>
+          <span>Visceral: <strong>${latest.visceralFat}</strong> (alvo &lt;8)</span>
+          <span>Magra: <strong>${latest.leanMassKg} kg</strong></span>
+        </div>
       </section>
 
       <section class="card">
@@ -1543,6 +1551,30 @@
     openModal('☁️ Configurar Nuvem (GitHub Gist)', html);
   }
 
+  // Gerenciar Suplementos (Adicionar / Remover)
+  function openSupplementsModal() {
+    const listHtml = (state.supplements || []).map((s) => `
+      <div class="extra-row">
+        <div>
+          <strong>${escapeHtml(s.name)}</strong>
+          ${s.time ? `<div class="muted-sm">${escapeHtml(s.time)}</div>` : ''}
+        </div>
+        <button class="mini-btn" onclick="NutriApp.removeSupplement('${s.id}')" title="Remover">✕</button>
+      </div>
+    `).join('');
+
+    const html = `
+      <div class="form-stack">
+        <div class="calc-row" style="gap:6px;">
+          <input id="new-supp-name" type="text" class="text-input" style="flex:1;" placeholder="Ex: Creatina 5g, Magnésio...">
+          <button class="btn-primary sm" onclick="NutriApp.saveNewSupplement()">+ Add</button>
+        </div>
+        <div style="margin-top:4px;">${listHtml || '<div class="empty-state">Nenhum suplemento cadastrado.</div>'}</div>
+      </div>
+    `;
+    openModal('💊 Gerenciar Suplementos', html);
+  }
+
   function formatDateBR(iso) {
     if (iso === todayKey()) return 'Hoje • ' + iso.split('-').reverse().slice(0, 2).join('/');
     const [y, m, d] = iso.split('-');
@@ -2007,6 +2039,7 @@
     toggleWeeklyBank(v) { state.useWeeklyBank = !!v; saveState(); openWeeklyBankModal(); renderToday(); },
     setWeekendReserve(v) { state.weekendReserveKcal = Number(v) || 0; saveState(); openWeeklyBankModal(); renderToday(); },
 
+    openSupplementsModal,
     toggleSupplement(suppId) {
       const day = getCurrentDay();
       if (!day.supps) day.supps = {};
@@ -2014,13 +2047,22 @@
       saveState();
       renderToday();
     },
-    addCustomSupplement() {
-      const name = prompt('Nome do novo suplemento (ex: Magnésio Inositol 300mg):');
-      if (!name || !name.trim()) return;
-      state.supplements.push({ id: makeUid('sup'), name: name.trim(), tag: 'Personalizado', time: 'Diário' });
+    saveNewSupplement() {
+      const inp = document.getElementById('new-supp-name');
+      const name = (inp ? inp.value : '').trim();
+      if (!name) { showToast('Digite o nome do suplemento.'); return; }
+      state.supplements.push({ id: makeUid('sup'), name, tag: '', time: 'Diário' });
       saveState();
+      openSupplementsModal();
       renderToday();
-      showToast('Suplemento adicionado!');
+      showToast(`Adicionado: ${name}`);
+    },
+    removeSupplement(suppId) {
+      state.supplements = (state.supplements || []).filter((s) => s.id !== suppId);
+      saveState();
+      openSupplementsModal();
+      renderToday();
+      showToast('Suplemento removido.');
     },
 
     copyYesterdayToToday() {
@@ -2122,8 +2164,38 @@
     closeModal
   };
 
+  // ==================== GESTO DE VOLTAR (ANDROID / CAPACITOR) ====================
+  let lastBackPressMs = 0;
+
+  function setupBackNavigation() {
+    const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (capApp && typeof capApp.addListener === 'function') {
+      capApp.addListener('backButton', () => {
+        const modal = document.getElementById('modal-overlay');
+        if (modal && modal.classList.contains('open')) {
+          closeModal();
+          return;
+        }
+        if (state.activeTab !== 'today') {
+          state.activeTab = 'today';
+          saveState();
+          renderAll();
+          return;
+        }
+        const now = Date.now();
+        if (now - lastBackPressMs < 2000) {
+          capApp.exitApp();
+        } else {
+          lastBackPressMs = now;
+          showToast('Toque em voltar novamente para sair');
+        }
+      });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     renderAll();
+    setupBackNavigation();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
         reg.update().catch(() => {});

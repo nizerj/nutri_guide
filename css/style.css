@@ -1,60 +1,73 @@
 :root {
-  --bg: #0b1117;
-  --surface: #131b24;
-  --surface-2: #1a2532;
-  --border: #243242;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #10b981;
-  --accent-soft: rgba(16, 185, 129, 0.14);
-  --amber: #f59e0b;
-  --amber-soft: rgba(245, 158, 11, 0.16);
-  --danger: #ef4444;
-  --danger-soft: rgba(239, 68, 68, 0.15);
+  --bg: #0b0e0d;
+  --bg-top: #1b2b22;
+  --surface: #171b19;
+  --surface-2: #222725;
+  --border: rgba(255, 255, 255, 0.06);
+  --text: #f5f7f6;
+  --muted: #98a29d;
+  --accent: #4ade80;
+  --accent-strong: #22c55e;
+  --accent-soft: rgba(74, 222, 128, 0.14);
+  --amber: #fb923c;
+  --amber-soft: rgba(251, 146, 60, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
   --blue: #38bdf8;
   --blue-soft: rgba(56, 189, 248, 0.15);
-  --shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
-  --radius: 14px;
+  --nav-glass: rgba(30, 35, 33, 0.88);
+  --nav-active-bg: rgba(255, 255, 255, 0.12);
+  --shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+  --radius: 26px;
 }
 
 [data-theme="light"] {
-  --bg: #f1f5f9;
+  --bg: #f2f5f3;
+  --bg-top: #e3efe7;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --muted: #64748b;
-  --accent: #059669;
-  --accent-soft: rgba(5, 150, 105, 0.11);
-  --amber: #d97706;
-  --amber-soft: rgba(217, 119, 6, 0.12);
+  --surface-2: #f1f4f2;
+  --border: rgba(15, 23, 20, 0.07);
+  --text: #111815;
+  --muted: #64706a;
+  --accent: #16a34a;
+  --accent-strong: #15803d;
+  --accent-soft: rgba(22, 163, 74, 0.11);
+  --amber: #ea580c;
+  --amber-soft: rgba(234, 88, 12, 0.12);
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.11);
   --blue: #0284c7;
   --blue-soft: rgba(2, 132, 199, 0.11);
-  --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+  --nav-glass: rgba(255, 255, 255, 0.90);
+  --nav-active-bg: rgba(22, 163, 74, 0.12);
+  --shadow: 0 4px 18px rgba(15, 23, 20, 0.06);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
 html, body {
-  background: var(--bg);
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 230px) no-repeat fixed var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
   font-size: 14.5px;
   line-height: 1.4;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
   overscroll-behavior-y: none;
 }
 
-/* Header */
+/* Header — Samsung Health One UI 7 clean transparent bar */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background: transparent;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: none;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -183,9 +196,11 @@ html, body {
 
 /* Main Container */
 .app-main {
+  width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: 12px 12px calc(86px + env(safe-area-inset-bottom));
+  padding: 6px 14px calc(104px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
 }
 
 .tab-view { display: none; }
@@ -507,16 +522,56 @@ html, body {
 .marmita-actions { display: flex; gap: 7px; margin-top: 10px; }
 
 .calc-row { display: flex; gap: 8px; align-items: center; }
-.qty-input-wrap { display: flex; align-items: center; gap: 5px; width: 105px; flex-shrink: 0; }
+/* Fix horizontal overflow in Trocas & Select inputs */
+.subs-calc, .sub-list, .tab-view, .card {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.calc-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.calc-row > * { min-width: 0; }
+.select-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.group-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.group-pills::-webkit-scrollbar { display: none; }
+.sub-left {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.sub-left .food-name {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 
-.sub-list { padding: 6px 10px; }
+.qty-input-wrap { display: flex; align-items: center; gap: 5px; width: 96px; flex-shrink: 0; }
+
+.sub-list { padding: 8px 14px; }
 .sub-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 9px 4px;
+  padding: 10px 4px;
   border-bottom: 1px solid var(--border);
+  max-width: 100%;
 }
 .sub-row:last-child { border-bottom: none; }
 .sub-row.is-base { background: var(--accent-soft); margin: 0 -6px; padding: 9px 10px; border-radius: 9px; }
@@ -618,18 +673,25 @@ html, body {
 .extra-row:last-child { border-bottom: none; }
 .empty-state { text-align: center; padding: 28px 12px; color: var(--muted); }
 
-/* Bottom Navigation */
+/* Floating Glass Pill Bottom Navigation — Samsung Health One UI 7 */
 .bottom-nav {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
+  max-width: 420px;
+  margin: 0 auto;
   z-index: 40;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  background: var(--nav-glass);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  padding: 5px 6px;
+  gap: 4px;
 }
 .nav-btn {
   background: none;
@@ -638,14 +700,20 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 0;
+  padding: 6px 4px;
+  border-radius: 999px;
+  transition: background 0.18s, color 0.18s;
 }
-.nav-btn .nav-ico { font-size: 18px; line-height: 1.1; }
-.nav-btn.active { color: var(--accent); }
+.nav-btn .nav-ico { font-size: 17px; line-height: 1.1; }
+.nav-btn.active {
+  color: var(--text);
+  background: var(--nav-active-bg);
+}
 
 /* Modal */
 .modal-overlay {
@@ -915,3 +983,125 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 10px;
 }
+
+/* ==================== SAMSUNG HEALTH ONE UI 7 COMPONENTS ==================== */
+.card {
+  padding: 16px 16px;
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+}
+.sh-card-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+  letter-spacing: -0.1px;
+}
+.sh-hero-kcal {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 118px;
+  flex-shrink: 0;
+}
+.sh-big-num {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -1.2px;
+  color: var(--text);
+}
+.sh-big-num.over { color: var(--danger); }
+.sh-big-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-weight: 500;
+}
+.sh-rem-pill {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  align-self: flex-start;
+}
+.sh-water-hero {
+  margin-top: 4px;
+}
+.sh-pill-btn {
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: transparent !important;
+  color: var(--text) !important;
+}
+[data-theme="light"] .sh-pill-btn {
+  border-color: rgba(15, 23, 20, 0.14) !important;
+}
+.sh-pill-btn:active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+}
+
+/* Samsung Health Composição Corporal (Segmented Gradient Bars) */
+.sh-comp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.sh-comp-left {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 112px;
+}
+.sh-comp-left strong {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+.sh-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  flex-shrink: 0;
+  align-self: center;
+}
+.sh-dot.orange { background: rgba(251, 146, 60, 0.22); }
+.sh-dot.green { background: rgba(74, 222, 128, 0.22); }
+.sh-dot.amber { background: rgba(245, 158, 11, 0.22); }
+.sh-seg-bar {
+  flex: 1;
+  height: 9px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.sh-seg-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #84cc16 0%, #22c55e 65%, #f97316 100%);
+}
+.sh-seg-fill.green {
+  background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+}
+.sh-comp-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.sh-comp-meta strong { color: var(--text); }
