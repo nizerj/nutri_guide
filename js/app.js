@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.3.0';
+  const APP_VERSION = '3.4.0';
   let uidCounter = 1;
 
   const SVG = {
@@ -20,7 +20,16 @@
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-    cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>'
+    cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    zap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    coffee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>',
+    box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 12h18M9 7V5a3 3 0 0 1 6 0v2"/></svg>',
+    dna: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M2 9c6.667 6 13.333 0 20 6"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
   };
 
   function makeUid(prefix) {
@@ -481,16 +490,16 @@
           ? `<span class="qty-old">${it.qty}${f.unit}</span> <button class="qty-adj-btn" onclick="event.stopPropagation();NutriApp.editExactQty('${meal.id}','${it.uid}')">${eff.qty}${f.unit}</button>`
           : `<button class="qty-cur-btn" onclick="event.stopPropagation();NutriApp.editExactQty('${meal.id}','${it.uid}')" title="Toque para digitar peso exato">${it.qty}${f.unit}</button>`;
 
-        const lacBadge = f.lactose ? `<span class="chip chip-red">⚠️ Lactose</span>` : '';
+        const lacBadge = f.lactose ? `<span class="chip chip-red">Lactose</span>` : '';
         const cookInfo = window.NutriFeatures.getCookingInfo(it.foodId, eff.qty);
         const cookBadge = cookInfo
-          ? `<button class="cook-hint-btn" onclick="event.stopPropagation();NutriApp.openCookingConverterModal('${it.foodId}', ${eff.qty})" title="Conversor Cru ↔ Cozido">⚖️ ${cookInfo.rawQty}g ${cookInfo.rawLabel}</button>`
+          ? `<button class="cook-hint-btn" onclick="event.stopPropagation();NutriApp.openCookingConverterModal('${it.foodId}', ${eff.qty})" title="Conversor Cru ↔ Cozido">${cookInfo.rawQty}g ${cookInfo.rawLabel}</button>`
           : '';
 
         return `
           <div class="food-row ${it.checked ? 'checked' : ''} ${eff.adjusted ? 'rebalanced' : ''}">
             <button class="check-box ${it.checked ? 'on' : ''}" onclick="NutriApp.toggleItem('${meal.id}', '${it.uid}')" aria-label="Marcar ${escapeHtml(f.name)}">
-              ${it.checked ? '✓' : ''}
+              ${it.checked ? SVG.check : ''}
             </button>
             <div class="food-info" onclick="NutriApp.toggleItem('${meal.id}', '${it.uid}')">
               <div class="food-name">${escapeHtml(f.name)} ${lacBadge}</div>
@@ -512,14 +521,14 @@
               <div class="meal-title-row">
                 <span class="meal-time">${meal.time}</span>
                 <h3>${escapeHtml(meal.name)}</h3>
-                ${meal.marmitaName ? `<span class="chip chip-amber">🍱 ${escapeHtml(meal.marmitaName)}</span>` : ''}
+                ${meal.marmitaName ? `<span class="chip chip-amber">${escapeHtml(meal.marmitaName)}</span>` : ''}
               </div>
               <div class="meal-meta">
                 ${meal.skipped ? 'Pulada • calorias redistribuídas' : `${mealTotals.kcal} kcal • P ${Math.round(mealTotals.p)}g • C ${Math.round(mealTotals.c)}g • G ${Math.round(mealTotals.g)}g`}
               </div>
             </div>
             <div class="meal-top-btns">
-              ${!meal.skipped ? `<button class="icon-pill ${allChecked ? 'done' : ''}" onclick="NutriApp.toggleWholeMeal('${meal.id}')" title="Marcar prato completo">${allChecked ? '✓ Feito' : '✓ Tudo'}</button>` : ''}
+              ${!meal.skipped ? `<button class="icon-pill ${allChecked ? 'done' : ''}" onclick="NutriApp.toggleWholeMeal('${meal.id}')" title="Marcar prato completo">${allChecked ? 'Feito' : 'Tudo'}</button>` : ''}
               <button class="icon-pill ghost" onclick="NutriApp.toggleSkipMeal('${meal.id}')" title="Pular / Restaurar">${meal.skipped ? 'Restaurar' : 'Pular'}</button>
             </div>
           </div>
@@ -527,7 +536,7 @@
           ${!meal.skipped ? `
             <div class="opt-row">
               ${optionsPills}
-              <button class="opt-pill marmita-btn" onclick="NutriApp.openPickMarmitaModal('${meal.id}')">🍱 Marmita</button>
+              <button class="opt-pill marmita-btn" onclick="NutriApp.openPickMarmitaModal('${meal.id}')">Marmita</button>
               <button class="opt-pill add-item-btn" onclick="NutriApp.openAddFoodToMealModal('${meal.id}')">+ TBCA</button>
             </div>
             <div class="food-list">${itemsHtml}</div>
@@ -736,8 +745,8 @@
             </div>
           </div>
           <p class="marmita-ings">${escapeHtml(ingText)}</p>
-          ${rawPrepText ? `<p class="muted-sm" style="margin-top:4px;">⚖️ <strong>Preparo cru (1 pote):</strong> ${escapeHtml(rawPrepText)}</p>` : ''}
-          ${m.notes ? `<p class="muted-sm" style="margin-top:4px;">📝 ${escapeHtml(m.notes)}</p>` : ''}
+          ${rawPrepText ? `<p class="muted-sm" style="margin-top:4px;"><strong>Preparo cru (1 pote):</strong> ${escapeHtml(rawPrepText)}</p>` : ''}
+          ${m.notes ? `<p class="muted-sm" style="margin-top:4px;">${escapeHtml(m.notes)}</p>` : ''}
           <div class="marmita-actions">
             <button class="btn-primary sm" onclick="NutriApp.openUseMarmitaMealPicker('${m.id}')">Usar hoje</button>
             <button class="btn-outline sm" onclick="NutriApp.openMarmitaEditor('${m.id}')">Editar</button>
@@ -1001,27 +1010,33 @@
       </section>
 
       <section class="card">
-        <h3 style="margin-bottom:8px;">🧬 Resumo Genético (Genera)</h3>
+        <div class="card-title-ico" style="margin-bottom:10px;">
+          <span class="ico-badge violet">${SVG.dna}</span>
+          <h3 style="margin:0;">Resumo Genético (Genera)</h3>
+        </div>
         <div class="dna-list">${dnaHtml}</div>
       </section>
 
       <section class="card">
         <div class="section-head">
-          <h3>☁️ Nuvem, Backup &amp; OTA (v${APP_VERSION})</h3>
+          <div class="card-title-ico">
+            <span class="ico-badge blue">${SVG.cloud}</span>
+            <h3 style="margin:0;">Nuvem &amp; Backup (v${APP_VERSION})</h3>
+          </div>
           <span class="chip ${cloudCfg.token ? 'chip-green' : ''}">${cloudCfg.token ? 'Gist Ativo' : 'Local'}</span>
         </div>
-        <p class="muted-sm" style="margin-bottom:9px;">
+        <p class="muted-sm" style="margin:6px 0 10px;">
           ${cloudCfg.lastCloudSync ? `Última nuvem: ${new Date(cloudCfg.lastCloudSync).toLocaleString('pt-BR')}` : 'Salve e restaure automaticamente na nuvem via GitHub Gist privado ou JSON local.'}
         </p>
         <div class="hc-btns" style="margin-bottom:8px;">
-          <button class="btn-primary sm" onclick="NutriApp.cloudSyncPush()">⬆️ Enviar Nuvem</button>
-          <button class="btn-outline sm" onclick="NutriApp.cloudSyncPull()">⬇️ Restaurar Nuvem</button>
-          <button class="btn-outline sm" onclick="NutriApp.openCloudSyncModal()">⚙️ Config. Nuvem</button>
+          <button class="btn-primary sm" onclick="NutriApp.cloudSyncPush()">Enviar Nuvem</button>
+          <button class="btn-outline sm" onclick="NutriApp.cloudSyncPull()">Restaurar Nuvem</button>
+          <button class="btn-outline sm icon-inline" onclick="NutriApp.openCloudSyncModal()">${SVG.settings}<span>Config.</span></button>
         </div>
         <div class="hc-btns">
-          <button class="btn-outline sm" onclick="NutriApp.exportBackup()">⬇ JSON Local</button>
-          <button class="btn-outline sm" onclick="NutriApp.triggerImportBackup()">⬆ Importar JSON</button>
-          <button class="btn-outline sm" onclick="NutriApp.forceOTAUpdate()">↻ Atualizar App</button>
+          <button class="btn-outline sm" onclick="NutriApp.exportBackup()">Exportar JSON</button>
+          <button class="btn-outline sm" onclick="NutriApp.triggerImportBackup()">Importar JSON</button>
+          <button class="btn-outline sm" onclick="NutriApp.forceOTAUpdate()">Atualizar App</button>
         </div>
         <input id="backup-file-input" type="file" accept="application/json" style="display:none" onchange="NutriApp.handleImportBackup(this)">
       </section>
@@ -1106,8 +1121,8 @@
         <input id="swap-search-input" type="search" class="search-input" placeholder="Buscar qualquer alimento na TBCA..." value="${escapeHtml(ctx.query)}" oninput="NutriApp.updateSwapSearch(this.value)">
         <div class="opt-row" style="margin-bottom:8px;">
           <button id="swap-fm-all" class="opt-pill ${ctx.filterMode === 'all' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('all')">Todos</button>
-          <button id="swap-fm-favs" class="opt-pill ${ctx.filterMode === 'favs' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('favs')">★ Favoritos</button>
-          <button id="swap-fm-recent" class="opt-pill ${ctx.filterMode === 'recent' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('recent')">🕒 Recentes</button>
+          <button id="swap-fm-favs" class="opt-pill ${ctx.filterMode === 'favs' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('favs')">Favoritos</button>
+          <button id="swap-fm-recent" class="opt-pill ${ctx.filterMode === 'recent' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('recent')">Recentes</button>
         </div>
         <div class="filter-bar" style="margin-bottom:8px;">
           <label class="switch-row"><input type="checkbox" ${ctx.allGroups ? 'checked' : ''} onchange="NutriApp.toggleSwapAllGroups(this.checked)"><span>Todos os grupos</span></label>
@@ -1164,8 +1179,8 @@
         </div>
         <div class="opt-row" style="margin-bottom:8px;">
           <button id="add-fm-all" class="opt-pill ${ctx.filterMode === 'all' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('all')">Todos</button>
-          <button id="add-fm-favs" class="opt-pill ${ctx.filterMode === 'favs' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('favs')">★ Favoritos</button>
-          <button id="add-fm-recent" class="opt-pill ${ctx.filterMode === 'recent' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('recent')">🕒 Recentes</button>
+          <button id="add-fm-favs" class="opt-pill ${ctx.filterMode === 'favs' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('favs')">Favoritos</button>
+          <button id="add-fm-recent" class="opt-pill ${ctx.filterMode === 'recent' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('recent')">Recentes</button>
         </div>
         <label class="switch-row" style="margin-bottom:8px;"><input type="checkbox" ${ctx.hideLactose ? 'checked' : ''} onchange="NutriApp.toggleAddFoodHideLactose(this.checked)"><span>Ocultar alimentos com lactose (MCM6)</span></label>
         <div id="addfood-results" class="swap-list">${listHtml || '<div class="empty-state">Nenhum alimento encontrado.</div>'}</div>
@@ -1371,37 +1386,48 @@
   function openPlanSelectorModal() {
     const currentId = getPlan().id;
     const order = ['super_cutting', 'cutting', 'sustainable', 'maintenance'];
+    const planIcons = {
+      super_cutting: { svg: SVG.zap, color: 'red', accentCls: 'red' },
+      cutting:       { svg: SVG.flame, color: 'amber', accentCls: 'amber' },
+      sustainable:   { svg: SVG.leaf, color: 'green', accentCls: 'green' },
+      maintenance:   { svg: SVG.shield, color: 'blue', accentCls: 'blue' }
+    };
     const cards = order.map((pid) => {
       const p = window.DIET_PLANS[pid];
       if (!p) return '';
       const active = pid === currentId;
       const t = p.targets;
+      const ic = planIcons[pid] || planIcons.sustainable;
+      const cleanName = (p.shortLabel || p.name).replace(/^[^\wÀ-ú]+\s*/, '');
       return `
-        <button class="plan-card-opt ${active ? 'active' : ''} accent-${p.accent || 'green'}" onclick="NutriApp.selectPlan('${pid}')">
+        <button class="plan-card-opt ${active ? 'active' : ''} accent-${ic.accentCls}" onclick="NutriApp.selectPlan('${pid}')">
           <div class="plan-card-head">
-            <strong>${escapeHtml(p.shortLabel || p.name)}</strong>
-            <span class="plan-card-badge">${active ? '✓ Ativo' : escapeHtml(p.badge || '')}</span>
+            <div class="card-title-ico">
+              <span class="ico-badge ${ic.color}">${ic.svg}</span>
+              <strong>${escapeHtml(cleanName)}</strong>
+            </div>
+            <span class="plan-card-badge">${active ? 'Ativo' : escapeHtml(p.badge || '')}</span>
           </div>
           <div class="plan-card-desc">${escapeHtml(p.desc || p.subtitle || '')}</div>
           <div class="plan-card-macros">
-            <span>🔥 ${t.kcal} kcal</span>
+            <span>${t.kcal} kcal</span>
             <span>P ${t.p}g</span>
             <span>C ${t.c}g</span>
             <span>G ${t.g}g</span>
-            <span>💧 ${(t.waterMl / 1000).toFixed(1)}L</span>
+            <span>${(t.waterMl / 1000).toFixed(1).replace('.', ',')} L água</span>
           </div>
         </button>
       `;
     }).join('');
-    openModal('Escolher Modo de Dieta', `
+    openModal('Modo de Dieta', `
       <p class="muted-sm" style="margin-bottom:10px;">
-        Todos os 4 protocolos respeitam sua genética Genera (Zero Lactose, base mediterrânea e cafeína até 12h). Refeições já marcadas hoje são preservadas.
+        Todos os 4 protocolos respeitam sua genética (Zero Lactose, base mediterrânea e cafeína até 12h). Refeições já marcadas hoje são preservadas.
       </p>
       <div class="plan-card-list">${cards}</div>
     `);
   }
 
-  // ==================== MODAIS DAS 10 MELHORIAS (v3.0) ====================
+  // ==================== MODAIS DAS 10 MELHORIAS (v3.4 ONE UI 7) ====================
 
   // 1. Lista de Compras Automática
   function openShoppingListModal() {
@@ -1413,7 +1439,7 @@
       const rawTxt = it.rawQty ? ` • comprar ~${window.NutriFeatures.formatShopQty(it.rawQty, it.unit)} ${it.rawLabel}` : '';
       return `
         <div class="food-row ${checked ? 'checked' : ''}" onclick="NutriApp.toggleShoppingItem('${it.foodId}')" style="cursor:pointer;">
-          <button class="check-box ${checked ? 'on' : ''}">${checked ? '✓' : ''}</button>
+          <button class="check-box ${checked ? 'on' : ''}" aria-label="Marcar item">${checked ? SVG.check : ''}</button>
           <div class="food-info">
             <div class="food-name">${escapeHtml(it.name)}</div>
             <div class="food-sub"><strong>${qtyTxt}</strong>${escapeHtml(rawTxt)}</div>
@@ -1423,20 +1449,21 @@
     }).join('');
 
     const html = `
-      <div class="opt-row" style="margin-bottom:8px;">
+      <div class="opt-row" style="margin-bottom:10px;">
         ${[3, 5, 7].map((d) => `<button class="opt-pill ${ui.shopDays === d ? 'active' : ''}" onclick="NutriApp.setShopDays(${d})">${d} dias</button>`).join('')}
       </div>
-      <label class="switch-row" style="margin-bottom:10px;">
+      <label class="switch-row" style="margin-bottom:12px;">
         <input type="checkbox" ${ui.shopIncludeMarmitas ? 'checked' : ''} onchange="NutriApp.setShopIncludeMarmitas(this.checked)">
         <span>Somar reposição de Marmitas (até 3 potes cada)</span>
       </label>
-      <div class="hc-btns" style="margin-bottom:10px;">
-        <button class="btn-primary sm" onclick="NutriApp.copyShoppingList()">📋 Copiar p/ WhatsApp</button>
+      <div class="hc-btns" style="margin-bottom:12px;">
+        <button class="btn-primary sm icon-inline" onclick="NutriApp.copyShoppingList()">${SVG.copy}<span>Copiar p/ WhatsApp</span></button>
         <button class="btn-outline sm" onclick="NutriApp.clearShoppingChecked()">Limpar marcados</button>
       </div>
       <div class="food-list">${listHtml || '<div class="empty-state">Nenhum item.</div>'}</div>
     `;
-    openModal(`🛒 Lista de Compras (${ui.shopDays}d — ${plan.shortLabel || plan.name})`, html);
+    const cleanPlan = (plan.shortLabel || plan.name).replace(/^[^\wÀ-ú]+\s*/, '');
+    openModal(`Lista de Compras (${ui.shopDays}d • ${cleanPlan})`, html);
   }
 
   // 2. Lembretes Nativos Inteligentes (Capacitor LocalNotifications)
@@ -1444,36 +1471,48 @@
     const r = state.reminders || window.NutriFeatures.DEFAULT_REMINDERS;
     const html = `
       <div class="form-stack">
-        <p class="muted-sm">Configure lembretes diários nativos no seu Android (Capacitor Local Notifications):</p>
+        <p class="muted-sm">Alertas diários nativos no seu Android:</p>
         <label class="switch-row rem-row">
+          <div class="rem-left">
+            <span class="ico-badge blue">${SVG.drop}</span>
+            <div class="rem-text"><strong>Hidratação</strong><span>A cada 2h (08h–20h) para bater sua meta</span></div>
+          </div>
           <input id="rem-water" type="checkbox" ${r.water ? 'checked' : ''}>
-          <span>💧 <strong>Hidratação</strong> (a cada 2h, 08h–20h • meta de água)</span>
         </label>
         <label class="switch-row rem-row">
+          <div class="rem-left">
+            <span class="ico-badge amber">${SVG.coffee}</span>
+            <div class="rem-text"><strong>Corte de Cafeína 12h</strong><span>Gene ADORA2A — sono profundo</span></div>
+          </div>
           <input id="rem-caf" type="checkbox" ${r.caffeineCutoff ? 'checked' : ''}>
-          <span>☕ <strong>Corte de Cafeína 12h</strong> (gene ADORA2A — sono profundo)</span>
         </label>
         <label class="switch-row rem-row">
+          <div class="rem-left">
+            <span class="ico-badge green">${SVG.utensils}</span>
+            <div class="rem-text"><strong>Horários das Refeições</strong><span>08:00, 12:30, 16:30 e 20:00</span></div>
+          </div>
           <input id="rem-meals" type="checkbox" ${r.meals ? 'checked' : ''}>
-          <span>🍽️ <strong>Refeições</strong> (08:00, 12:30, 16:30 e 20:00)</span>
         </label>
         <label class="switch-row rem-row">
+          <div class="rem-left">
+            <span class="ico-badge coral">${SVG.weight}</span>
+            <div class="rem-text"><strong>Pesagem Fitdays</strong><span>07:30 em jejum</span></div>
+          </div>
           <input id="rem-fitdays" type="checkbox" ${r.fitdays ? 'checked' : ''}>
-          <span>⚖️ <strong>Pesagem Fitdays</strong> (07:30 em jejum)</span>
         </label>
-        <button class="btn-primary full" onclick="NutriApp.saveReminders()">🔔 Salvar &amp; Agendar Alertas</button>
+        <button class="btn-primary full" onclick="NutriApp.saveReminders()">Salvar e Agendar Alertas</button>
       </div>
     `;
-    openModal('🔔 Lembretes Inteligentes', html);
+    openModal('Lembretes', html);
   }
 
   // 3. Banco de Calorias Semanal
   function openWeeklyBankModal() {
     const wb = window.NutriFeatures.computeWeeklyBank(state, state.selectedDate, computeDayConsumedKcalOnly, getPlan);
     const rowsHtml = wb.rows.map((r) => `
-      <div class="extra-row" style="${r.isSelected ? 'background:var(--accent-soft);border-radius:8px;padding:7px 8px;' : ''}">
+      <div class="extra-row" style="${r.isSelected ? 'background:var(--accent-soft);border-radius:10px;padding:8px 10px;' : ''}">
         <div>
-          <strong>${r.label} (${r.iso.slice(5)}) ${r.isWeekend ? '🎉' : ''}</strong>
+          <strong>${r.label} (${r.iso.slice(5)})${r.isWeekend ? ' • Fds' : ''}</strong>
           <div class="muted-sm">Meta: ${r.plannedTarget} kcal</div>
         </div>
         <strong>${r.consumed > 0 ? r.consumed + ' kcal' : '—'}</strong>
@@ -1488,9 +1527,9 @@
         </div>
         <label class="switch-row">
           <input type="checkbox" ${state.useWeeklyBank ? 'checked' : ''} onchange="NutriApp.toggleWeeklyBank(this.checked)">
-          <span>Redistribuir saldo dos dias anteriores automaticamente (±250 kcal/dia)</span>
+          <span>Redistribuir saldo dos dias anteriores (±250 kcal/dia)</span>
         </label>
-        <label>Reserva para Fim de Semana (economizar Seg–Sex p/ gastar Sáb/Dom):
+        <label>Reserva para Fim de Semana (Seg–Sex → Sáb/Dom):
           <div class="opt-row" style="margin-top:6px;">
             ${[0, 100, 150, 200].map((v) => `<button class="opt-pill ${(state.weekendReserveKcal || 0) === v ? 'active' : ''}" onclick="NutriApp.setWeekendReserve(${v})">${v === 0 ? 'Desligado' : `−${v}/dia (+${Math.round(v * 2.5)} fds)`}</button>`).join('')}
           </div>
@@ -1498,7 +1537,7 @@
         <div style="margin-top:4px;">${rowsHtml}</div>
       </div>
     `;
-    openModal('📅 Banco de Calorias Semanal', html);
+    openModal('Banco de Calorias Semanal', html);
   }
 
   // 7. Conversor Cru <-> Cozido
@@ -1523,7 +1562,7 @@
 
     const html = `
       <div class="form-stack">
-        <p class="muted-sm">Calcule exatamente quanto pesar cru na panela ou cozido no prato (ideal para marmitas em lote):</p>
+        <p class="muted-sm">Calcule quanto pesar cru na panela ou cozido no prato (ideal para marmitas em lote):</p>
         <label>Alimento
           <select class="select-input" onchange="NutriApp.setConvFood(this.value)">${optsHtml}</select>
         </label>
@@ -1537,11 +1576,11 @@
         <div class="conv-result-box">
           <div class="muted-sm">Equivale a (${isCookedToRaw ? cf.rawLabel : cf.cookedLabel}):</div>
           <strong>${result} g</strong>
-          <div class="muted-sm">Fator de cocção: ×${cf.ratio.toFixed(2)} • Para 5 marmitas: <strong>${window.NutriFeatures.formatShopQty(result * 5, 'g')}</strong></div>
+          <div class="muted-sm">Fator: ×${cf.ratio.toFixed(2)} • Para 5 marmitas: <strong>${window.NutriFeatures.formatShopQty(result * 5, 'g')}</strong></div>
         </div>
       </div>
     `;
-    openModal('⚖️ Conversor Cru ↔ Cozido', html);
+    openModal('Conversor Cru ↔ Cozido', html);
   }
 
   // 8. Modo "Comi Fora / Restaurante"
@@ -1555,9 +1594,9 @@
       return `
         <button class="swap-opt" onclick="NutriApp.addRestaurantPreset('${p.id}')">
           <div style="min-width:0;flex:1;">
-            <strong>${p.icon} ${escapeHtml(p.name)}</strong>
+            <strong>${escapeHtml(p.name)}</strong>
             <div class="muted-sm">${kcal} kcal • P ${prot}g • C ${carb}g • G ${fat}g</div>
-            ${p.lactose ? '<span class="chip chip-red">⚠️ Contém Lactose (MCM6)</span>' : '<span class="chip chip-green">Zero Lactose</span>'}
+            ${p.lactose ? '<span class="chip chip-red">Contém Lactose</span>' : '<span class="chip chip-green">Zero Lactose</span>'}
           </div>
           <span class="sub-qty">+${kcal}</span>
         </button>
@@ -1573,7 +1612,7 @@
       </div>
       <div class="swap-list">${listHtml}</div>
     `;
-    openModal('🍽️ Modo Comi Fora / Restaurante', html);
+    openModal('Comi Fora / Restaurante', html);
   }
 
   // 10. Configuração de Cloud Sync (GitHub Gist Privado)
@@ -1581,7 +1620,7 @@
     const cfg = window.NutriFeatures.loadCloudConfig();
     const html = `
       <div class="form-stack">
-        <p class="muted-sm">Salve todo o seu histórico, marmitas e pesagens Fitdays em um <strong>GitHub Gist secreto</strong> (100% privado, sem servidor externo).</p>
+        <p class="muted-sm">Salve todo o seu histórico, marmitas e pesagens Fitdays em um <strong>GitHub Gist secreto</strong> (100% privado).</p>
         <label>GitHub Personal Access Token (escopo: <code>gist</code>)
           <input id="cloud-token" type="password" class="text-input" placeholder="ghp_xxxxxxxx..." value="${escapeHtml(cfg.token || '')}">
         </label>
@@ -1590,12 +1629,12 @@
         </label>
         <label class="switch-row">
           <input id="cloud-auto" type="checkbox" ${cfg.autoSync ? 'checked' : ''}>
-          <span>Enviar backup automático na nuvem ao fechar/salvar pesagens</span>
+          <span>Backup automático na nuvem ao salvar pesagens</span>
         </label>
-        <button class="btn-primary full" onclick="NutriApp.saveCloudConfig()">Salvar &amp; Testar Envio</button>
+        <button class="btn-primary full" onclick="NutriApp.saveCloudConfig()">Salvar e Testar Envio</button>
       </div>
     `;
-    openModal('☁️ Configurar Nuvem (GitHub Gist)', html);
+    openModal('Configurar Nuvem (GitHub Gist)', html);
   }
 
   // Gerenciar Suplementos (Adicionar / Remover)
@@ -1619,7 +1658,7 @@
         <div style="margin-top:4px;">${listHtml || '<div class="empty-state">Nenhum suplemento cadastrado.</div>'}</div>
       </div>
     `;
-    openModal('💊 Gerenciar Suplementos', html);
+    openModal('Gerenciar Suplementos', html);
   }
 
   function formatDateBR(iso) {
