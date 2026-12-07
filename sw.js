@@ -1,9 +1,10 @@
-const CACHE_NAME = 'nutriguide-v1.0.0';
+const CACHE_NAME = 'nutriguide-v2.0.0';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './js/tbca.js',
   './js/foods.js',
   './js/plans.js',
   './js/health.js',
@@ -28,13 +29,16 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-first para garantir atualizações OTA instantâneas no APK sem reinstalar
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return res;
       })
       .catch(() => caches.match(event.request))
