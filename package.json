@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Guia interativo personalizado de dieta (Bioimpedância Fitdays + DNA Genera) com Android APK + Health Connect",
   "scripts": {
-    "sync-web": "rm -rf www && mkdir -p www && cp -r index.html manifest.json sw.js css js assets www/",
+    "sync-web": "rm -rf www && mkdir -p www && cp -r index.html manifest.json version.json sw.js css js assets www/",
     "cap:sync": "npm run sync-web && npx cap sync android",
     "android:build": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },

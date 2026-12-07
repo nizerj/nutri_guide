@@ -1,15 +1,15 @@
-const CACHE_NAME = 'nutriguide-v3.2.0';
+const CACHE_NAME = 'nutriguide-v3.3.0';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css',
-  './js/tbca.js',
-  './js/foods.js',
-  './js/plans.js',
-  './js/health.js',
-  './js/features.js',
-  './js/app.js',
+  './css/style.css?v=3.3.0',
+  './js/tbca.js?v=3.3.0',
+  './js/foods.js?v=3.3.0',
+  './js/plans.js?v=3.3.0',
+  './js/health.js?v=3.3.0',
+  './js/features.js?v=3.3.0',
+  './js/app.js?v=3.3.0',
   './assets/icon-192.png',
   './assets/icon-512.png'
 ];

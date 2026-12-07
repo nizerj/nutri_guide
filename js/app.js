@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.2.0';
+  const APP_VERSION = '3.3.0';
   let uidCounter = 1;
 
   const SVG = {
@@ -424,11 +424,15 @@
     const plan = getPlan();
     const pill = document.getElementById('plan-pill-btn');
     if (pill) {
-      pill.textContent = (plan.shortLabel || plan.name) + ' ▾';
+      const cleanLbl = (plan.shortLabel || plan.name).replace(/^[^\wÀ-ú]+\s*/, '');
+      pill.textContent = cleanLbl + ' ▾';
       pill.classList.toggle('super', plan.id === 'super_cutting');
       pill.classList.toggle('cutting', plan.id === 'cutting');
       pill.classList.toggle('maint', plan.id === 'maintenance');
     }
+
+    const bodyNavLabel = document.querySelector('.bottom-nav .nav-btn[data-tab="body"] span:last-child');
+    if (bodyNavLabel) bodyNavLabel.textContent = 'Corpo';
 
     if (state.activeTab === 'today') renderToday();
     else if (state.activeTab === 'marmitas') renderMarmitas();
@@ -746,14 +750,14 @@
     container.innerHTML = `
       <div class="page-head">
         <div>
-          <h2>🍱 Minhas Marmitas</h2>
-          <p class="muted-sm">Pratos prontos com peso cru/cozido, controle de estoque e lista de compras.</p>
+          <h2>Marmitas</h2>
+          <p class="muted-sm">Pratos prontos com peso cru/cozido, estoque e lista de compras.</p>
         </div>
         <button class="btn-primary sm" onclick="NutriApp.openMarmitaEditor(null)">+ Nova</button>
       </div>
       <div class="hc-btns" style="margin-bottom:10px;">
-        <button class="btn-outline sm" onclick="NutriApp.openShoppingListModal()">🛒 Lista de Compras</button>
-        <button class="btn-outline sm" onclick="NutriApp.openCookingConverterModal()">⚖️ Conversor Cru↔Cozido</button>
+        <button class="btn-outline sm icon-inline" onclick="NutriApp.openShoppingListModal()">${SVG.cart}<span>Lista de Compras</span></button>
+        <button class="btn-outline sm icon-inline" onclick="NutriApp.openCookingConverterModal()">${SVG.scale}<span>Cru ↔ Cozido</span></button>
       </div>
       <input type="search" class="search-input" placeholder="Buscar marmita..." value="${escapeHtml(ui.marmitaSearch)}" oninput="NutriApp.setMarmitaSearch(this.value)">
       ${cards || '<div class="empty-state">Nenhuma marmita encontrada. Crie a sua primeira!</div>'}
@@ -763,9 +767,10 @@
   // -------------------- ABA 3: TROCAS / SUBSTITUIÇÕES (TBCA COMPLETA) --------------------
   function renderSubs() {
     const container = document.getElementById('tab-subs');
-    const groupsHtml = Object.values(window.FOOD_GROUPS).map((g) => `
-      <button class="opt-pill ${ui.subGroup === g.id ? 'active' : ''}" onclick="NutriApp.setSubGroup('${g.id}')">${g.icon} ${g.name.split(' ')[0]}</button>
-    `).join('');
+    const groupsHtml = Object.values(window.FOOD_GROUPS).map((g) => {
+      const shortName = g.name.split(' ')[0].replace(/,$/, '');
+      return `<button class="opt-pill ${ui.subGroup === g.id ? 'active' : ''}" onclick="NutriApp.setSubGroup('${g.id}')">${shortName}</button>`;
+    }).join('');
 
     const curatedGroupFoods = Object.values(window.FOODS).filter((f) => f.curated && f.group === ui.subGroup);
     const baseFood = window.FOODS[ui.subBaseFood] || curatedGroupFoods[0] || window.FOOD_SEARCH_INDEX[0];
@@ -951,17 +956,20 @@
 
       <section class="card">
         <div class="section-head">
-          <h3>📊 Relatório Semanal &amp; Tendência</h3>
+          <div class="card-title-ico">
+            <span class="ico-badge green">${SVG.activity}</span>
+            <h3 style="margin:0;">Relatório Semanal</h3>
+          </div>
           <span class="chip ${cutStatus.shouldSuggestBreak ? 'chip-amber' : 'chip-green'}">${cutStatus.streakCutting > 0 ? `${cutStatus.streakCutting}d em déficit` : 'Estável'}</span>
         </div>
-        <div class="evo-grid">
+        <div class="evo-grid" style="margin-top:8px;">
           <div class="evo-box"><span>Média Móvel (7d)</span><strong>${evo.movingAvgWeight} kg</strong></div>
           <div class="evo-box"><span>Ritmo Semanal</span><strong>${evo.weeklyRateKg !== null ? (evo.weeklyRateKg > 0 ? '+' : '') + evo.weeklyRateKg + ' kg/sem' : '—'}</strong></div>
           <div class="evo-box"><span>Média Real (${evo.kcalDays}d)</span><strong>${evo.avgRealKcal ? evo.avgRealKcal + ' kcal' : '—'}</strong></div>
           <div class="evo-box"><span>Projeção (80 kg)</span><strong>${evo.remainingKg} kg</strong></div>
         </div>
-        <div class="muted-sm" style="margin-top:8px;">🎯 <strong>Previsão:</strong> ${escapeHtml(evo.etaText)}</div>
-        ${cutStatus.shouldSuggestBreak ? `<div class="rebalance-banner warn" style="margin-top:8px;">🔄 ${escapeHtml(cutStatus.reason)}</div>` : ''}
+        <div class="muted-sm" style="margin-top:8px;"><strong>Previsão:</strong> ${escapeHtml(evo.etaText)}</div>
+        ${cutStatus.shouldSuggestBreak ? `<div class="rebalance-banner warn" style="margin-top:8px;">${escapeHtml(cutStatus.reason)}</div>` : ''}
       </section>
 
       <section class="card">
@@ -2232,10 +2240,36 @@
     }
   }
 
+  async function checkAutoOTA() {
+    if (!location.protocol.startsWith('http')) return;
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.version && data.version !== APP_VERSION) {
+        const lastReload = sessionStorage.getItem('nutriguide_ota_reloaded');
+        if (lastReload === data.version) return;
+        sessionStorage.setItem('nutriguide_ota_reloaded', data.version);
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        location.reload();
+      }
+    } catch (_) {}
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     renderAll();
     setupBackNavigation();
+    checkAutoOTA();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloaded) return;
+        swReloaded = true;
+        location.reload();
+      });
       navigator.serviceWorker.register('./sw.js').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
