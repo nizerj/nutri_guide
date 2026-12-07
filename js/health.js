@@ -185,6 +185,14 @@ window.HealthBridge = (function () {
     });
 
     const poly = coords.map((c) => `${c.x},${c.y}`).join(' ');
+    // Linha de média móvel (suavização 7d) para filtrar retenção hídrica
+    const maCoords = pts.map((p, i) => {
+      const slice = pts.slice(Math.max(0, i - 6), i + 1);
+      const avg = slice.reduce((s, x) => s + x.weightKg, 0) / slice.length;
+      const x = coords[i].x;
+      const y = H - padY - ((avg - minW) / range) * (H - padY * 2);
+      return `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`;
+    }).join(' ');
     const circles = coords.map((c) =>
       `<circle cx="${c.x}" cy="${c.y}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
        <text x="${c.x}" y="${c.y - 8}" text-anchor="middle" font-size="9" font-weight="600" fill="var(--text)">${c.w}</text>
@@ -194,6 +202,7 @@ window.HealthBridge = (function () {
     return `
       <svg viewBox="0 0 ${W} ${H}" class="trend-svg" role="img" aria-label="Evolução de peso">
         <line x1="${padX}" y1="${H - padY}" x2="${W - padX}" y2="${H - padY}" stroke="var(--border)" stroke-width="1"/>
+        ${coords.length > 2 ? `<polyline fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" points="${maCoords}"/>` : ''}
         ${coords.length > 1 ? `<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>` : ''}
         ${circles}
       </svg>

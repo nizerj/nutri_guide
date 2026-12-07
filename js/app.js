@@ -1,8 +1,8 @@
-// NutriGuide v2.1 — Guia Interativo de Dieta (4 Modos, TBCA 5.100+ alimentos, Rebalanceamento Universal, Marmitas, Health Connect/Fitdays)
+// NutriGuide v3.0 — Guia Interativo de Dieta (4 Modos, TBCA 5.100+, Compras, Lembretes, Banco Semanal, Suplementos, Cru↔Cozido, Comi Fora, Tendência 7d, Cloud Sync)
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '3.0.0';
   let uidCounter = 1;
 
   function makeUid(prefix) {
@@ -78,6 +78,16 @@
 
     if (typeof state.hideLactoseDefault === 'undefined') state.hideLactoseDefault = true;
     if (typeof state.useActiveBonus === 'undefined') state.useActiveBonus = false;
+    if (typeof state.useWeeklyBank === 'undefined') state.useWeeklyBank = false;
+    if (typeof state.weekendReserveKcal === 'undefined') state.weekendReserveKcal = 0;
+    if (typeof state.dynamicTmbAdjust === 'undefined') state.dynamicTmbAdjust = false;
+    if (!Array.isArray(state.favorites)) {
+      state.favorites = ['frango_peito', 'ovo_inteiro', 'arroz_integral', 'batata_doce', 'whey_iso', 'azeite', 'morango', 'iogurte_zl'];
+    }
+    if (!Array.isArray(state.recentFoods)) state.recentFoods = [];
+    if (!Array.isArray(state.supplements)) state.supplements = clone(window.NutriFeatures.DEFAULT_SUPPLEMENTS);
+    if (!state.reminders) state.reminders = clone(window.NutriFeatures.DEFAULT_REMINDERS);
+    if (!state.shoppingChecked) state.shoppingChecked = {};
     if (!state.days) state.days = {};
     if (!state.marmitas) state.marmitas = clone(window.DEFAULT_MARMITAS);
     if (!state.selectedDate) state.selectedDate = todayKey();
@@ -97,10 +107,49 @@
     marmitaSearch: '',
     draftMarmita: null,
     draftFoodSearch: '',
-    swapCtx: null,       // { mealId, itemUid, query, allGroups, hideLactose }
-    addFoodCtx: null,    // { mealId, query, hideLactose }
+    swapCtx: null,       // { mealId, itemUid, query, allGroups, hideLactose, filterMode }
+    addFoodCtx: null,    // { mealId, query, hideLactose, filterMode }
+    shopDays: 5,
+    shopIncludeMarmitas: false,
+    restPortion: 1.0,
+    convFoodId: 'frango_peito',
+    convQty: 150,
+    convDir: 'cookedToRaw',
     toastTimer: null
   };
+
+  function recordRecentFood(foodId) {
+    if (!foodId || !window.FOODS[foodId]) return;
+    state.recentFoods = [foodId, ...(state.recentFoods || []).filter((id) => id !== foodId)].slice(0, 15);
+  }
+
+  function computeDayConsumedKcalOnly(dateIso) {
+    const d = state.days && state.days[dateIso];
+    if (!d) return 0;
+    let total = 0;
+    (d.meals || []).forEach((meal) => {
+      if (meal.skipped) return;
+      (meal.items || []).forEach((it) => {
+        if (it.checked) total += window.calcItemMacros(it.foodId, it.qty).kcal;
+      });
+    });
+    (d.extras || []).forEach((ex) => { total += ex.kcal || 0; });
+    return total;
+  }
+
+  function getSupplementStreak() {
+    let streak = 0;
+    const now = new Date();
+    for (let i = 0; i < 60; i++) {
+      const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const d = state.days && state.days[iso];
+      const count = d && d.supps ? Object.values(d.supps).filter(Boolean).length : 0;
+      if (count >= 2) streak += 1;
+      else if (i > 0) break;
+    }
+    return streak;
+  }
 
   function saveState() {
     try {
@@ -160,15 +209,27 @@
     const key = dateStr || state.selectedDate;
     const day = state.days[key] || buildDayFromPlan(state.activePlan);
     const plan = window.DIET_PLANS[day.planId || state.activePlan] || window.DIET_PLANS.sustainable;
+    const hs = window.HealthBridge.loadHealthState();
     const bonusKcal = (key === todayKey()) ? getActiveBonusKcal(plan) : 0;
+    const tmbDelta = window.NutriFeatures.getDynamicTmbDeltaKcal(state, hs);
+    const weeklyBank = (key === state.selectedDate)
+      ? window.NutriFeatures.computeWeeklyBank(state, key, computeDayConsumedKcalOnly, getPlan)
+      : null;
+    const bankDelta = weeklyBank ? weeklyBank.appliedDeltaToday : 0;
+    const totalDeltaKcal = bonusKcal + tmbDelta + bankDelta;
+
+    const adjKcal = Math.max(1250, plan.targets.kcal + totalDeltaKcal);
     const targets = {
-      kcal: plan.targets.kcal + bonusKcal,
+      kcal: adjKcal,
       p: plan.targets.p,
-      c: plan.targets.c + Math.round((bonusKcal * 0.75) / 4),
-      g: plan.targets.g + Math.round((bonusKcal * 0.25) / 9),
+      c: Math.max(70, plan.targets.c + Math.round((totalDeltaKcal * 0.75) / 4)),
+      g: Math.max(25, plan.targets.g + Math.round((totalDeltaKcal * 0.25) / 9)),
       waterMl: plan.targets.waterMl,
       steps: plan.targets.steps,
-      bonusKcal
+      bonusKcal,
+      tmbDelta,
+      bankDelta,
+      weeklyBank
     };
 
     const consumed = { kcal: 0, p: 0, c: 0, g: 0, fib: 0, vitC: 0, ca: 0, zn: 0 };
@@ -399,6 +460,10 @@
           : `<button class="qty-cur-btn" onclick="event.stopPropagation();NutriApp.editExactQty('${meal.id}','${it.uid}')" title="Toque para digitar peso exato">${it.qty}${f.unit}</button>`;
 
         const lacBadge = f.lactose ? `<span class="chip chip-red">⚠️ Lactose</span>` : '';
+        const cookInfo = window.NutriFeatures.getCookingInfo(it.foodId, eff.qty);
+        const cookBadge = cookInfo
+          ? `<button class="cook-hint-btn" onclick="event.stopPropagation();NutriApp.openCookingConverterModal('${it.foodId}', ${eff.qty})" title="Conversor Cru ↔ Cozido">⚖️ ${cookInfo.rawQty}g ${cookInfo.rawLabel}</button>`
+          : '';
 
         return `
           <div class="food-row ${it.checked ? 'checked' : ''} ${eff.adjusted ? 'rebalanced' : ''}">
@@ -407,7 +472,7 @@
             </button>
             <div class="food-info" onclick="NutriApp.toggleItem('${meal.id}', '${it.uid}')">
               <div class="food-name">${escapeHtml(f.name)} ${lacBadge}</div>
-              <div class="food-sub">${qtyBadge} • ${m.kcal} kcal • P ${m.p}g • C ${m.c}g • G ${m.g}g</div>
+              <div class="food-sub">${qtyBadge} ${cookBadge} • ${m.kcal} kcal • P ${m.p}g • C ${m.c}g • G ${m.g}g</div>
             </div>
             <div class="food-actions">
               <button class="mini-btn" onclick="NutriApp.stepQty('${meal.id}', '${it.uid}', -1)" title="Diminuir">−</button>
@@ -467,12 +532,41 @@
       </section>
     ` : '';
 
+    const cutStatus = window.NutriFeatures.computeCuttingStatus(state);
+    const dietBreakBanner = cutStatus.shouldSuggestBreak ? `
+      <div class="rebalance-banner warn" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span>🔄 ${escapeHtml(cutStatus.reason)}</span>
+        <button class="opt-pill active" style="white-space:nowrap;" onclick="NutriApp.selectPlan('maintenance')">Diet Break</button>
+      </div>
+    ` : '';
+
+    const wb = targets.weeklyBank;
+    const wbLabel = wb
+      ? `📅 Banco Sem.: ${wb.balanceKcal >= 0 ? '+' : ''}${wb.balanceKcal} kcal`
+      : '📅 Banco Semanal';
+
+    const daySupps = day.supps || {};
+    const suppStreak = getSupplementStreak();
+    const suppPills = (state.supplements || []).map((s) => {
+      const on = !!daySupps[s.id];
+      return `
+        <button class="supp-pill ${on ? 'on' : ''}" onclick="NutriApp.toggleSupplement('${s.id}')" title="${escapeHtml(s.tag)} • ${escapeHtml(s.time)}">
+          <span>${on ? '✓' : '○'} ${escapeHtml(s.name)}</span>
+        </button>
+      `;
+    }).join('');
+
     container.innerHTML = `
       <div class="date-strip">
         <button class="mini-btn" onclick="NutriApp.shiftDate(-1)">‹</button>
         <div class="date-label">${formatDateBR(state.selectedDate)}</div>
-        <button class="mini-btn" onclick="NutriApp.shiftDate(1)">›</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="opt-pill" onclick="NutriApp.copyYesterdayToToday()" title="Copiar refeições e porções de ontem">📋 Ontem</button>
+          <button class="mini-btn" onclick="NutriApp.shiftDate(1)">›</button>
+        </div>
       </div>
+
+      ${dietBreakBanner}
 
       <section class="card summary-card">
         <div class="summary-top">
@@ -514,10 +608,13 @@
         <div class="summary-footer">
           <label class="switch-row">
             <input type="checkbox" ${state.autoRebalance ? 'checked' : ''} onchange="NutriApp.toggleAutoRebalance(this.checked)">
-            <span>Auto-ajustar porções</span>
+            <span>Auto-ajustar</span>
           </label>
-          <div style="display:flex;gap:10px;align-items:center;">
-            ${targets.bonusKcal > 0 ? `<span class="chip chip-green">+${targets.bonusKcal} kcal ativo</span>` : ''}
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+            ${targets.bonusKcal > 0 ? `<span class="chip chip-green">+${targets.bonusKcal} ativo</span>` : ''}
+            ${targets.tmbDelta !== 0 ? `<span class="chip chip-amber">TMB ${targets.tmbDelta > 0 ? '+' : ''}${targets.tmbDelta}</span>` : ''}
+            <button class="opt-pill" onclick="NutriApp.openWeeklyBankModal()">${wbLabel}</button>
+            <button class="text-btn" onclick="NutriApp.openRestaurantModal()">🍽️ Comi Fora</button>
             <button class="text-btn" onclick="NutriApp.openExtraModal()">+ Extra</button>
           </div>
         </div>
@@ -531,7 +628,10 @@
             <strong>💧 Hidratação</strong>
             <span class="muted-sm"> • Meta ${(targets.waterMl / 1000).toFixed(1)} L</span>
           </div>
-          <strong class="water-val">${(day.waterMl / 1000).toFixed(2)} L</strong>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong class="water-val">${(day.waterMl / 1000).toFixed(2)} L</strong>
+            <button class="opt-pill" onclick="NutriApp.openRemindersModal()" title="Lembretes nativos">🔔</button>
+          </div>
         </div>
         <div class="bar"><div class="bar-fill water" style="width:${waterPct}%"></div></div>
         <div class="water-btns">
@@ -541,11 +641,24 @@
         </div>
       </section>
 
+      <section class="card supp-card">
+        <div class="section-head" style="margin-bottom:6px;">
+          <div>
+            <strong>💊 Suplementos Genera</strong>
+            ${suppStreak > 0 ? `<span class="chip chip-green" style="margin-left:6px;">🔥 ${suppStreak}d</span>` : ''}
+          </div>
+          <button class="text-btn" onclick="NutriApp.addCustomSupplement()">+ Novo</button>
+        </div>
+        <div class="supp-grid">${suppPills}</div>
+      </section>
+
       ${mealsHtml}
       ${extrasHtml}
 
       <div class="bottom-actions">
-        <button class="btn-outline" onclick="NutriApp.resetDay()">↻ Resetar dia</button>
+        <button class="btn-outline sm" onclick="NutriApp.openShoppingListModal()">🛒 Compras</button>
+        <button class="btn-outline sm" onclick="NutriApp.openCookingConverterModal()">⚖️ Cru↔Cozido</button>
+        <button class="btn-outline sm" onclick="NutriApp.resetDay()">↻ Resetar dia</button>
       </div>
     `;
   }
@@ -563,6 +676,12 @@
         return f ? `${f.name.split('(')[0].trim()} (${it.qty}${f.unit})` : '';
       }).filter(Boolean).join(' • ');
 
+      const rawPrepText = m.items.map((it) => {
+        const f = window.FOODS[it.foodId];
+        const ci = window.NutriFeatures.getCookingInfo(it.foodId, it.qty);
+        return (f && ci) ? `${f.name.split(' ')[0]} ${ci.rawQty}g ${ci.rawLabel}` : '';
+      }).filter(Boolean).join(' • ');
+
       return `
         <section class="card marmita-card">
           <div class="marmita-head">
@@ -577,6 +696,7 @@
             </div>
           </div>
           <p class="marmita-ings">${escapeHtml(ingText)}</p>
+          ${rawPrepText ? `<p class="muted-sm" style="margin-top:4px;">⚖️ <strong>Preparo cru (1 pote):</strong> ${escapeHtml(rawPrepText)}</p>` : ''}
           ${m.notes ? `<p class="muted-sm" style="margin-top:4px;">📝 ${escapeHtml(m.notes)}</p>` : ''}
           <div class="marmita-actions">
             <button class="btn-primary sm" onclick="NutriApp.openUseMarmitaMealPicker('${m.id}')">Usar hoje</button>
@@ -591,9 +711,13 @@
       <div class="page-head">
         <div>
           <h2>🍱 Minhas Marmitas</h2>
-          <p class="muted-sm">Guarde pratos prontos usando qualquer alimento da TBCA, controle o estoque e aplique em 1 toque.</p>
+          <p class="muted-sm">Pratos prontos com peso cru/cozido, controle de estoque e lista de compras.</p>
         </div>
         <button class="btn-primary sm" onclick="NutriApp.openMarmitaEditor(null)">+ Nova</button>
+      </div>
+      <div class="hc-btns" style="margin-bottom:10px;">
+        <button class="btn-outline sm" onclick="NutriApp.openShoppingListModal()">🛒 Lista de Compras</button>
+        <button class="btn-outline sm" onclick="NutriApp.openCookingConverterModal()">⚖️ Conversor Cru↔Cozido</button>
       </div>
       <input type="search" class="search-input" placeholder="Buscar marmita..." value="${escapeHtml(ui.marmitaSearch)}" oninput="NutriApp.setMarmitaSearch(this.value)">
       ${cards || '<div class="empty-state">Nenhuma marmita encontrada. Crie a sua primeira!</div>'}
@@ -729,12 +853,17 @@
       </div>
     `).join('');
 
+    const evo = window.NutriFeatures.computeEvolutionReport(state, hs, computeDayConsumedKcalOnly);
+    const cutStatus = window.NutriFeatures.computeCuttingStatus(state);
+    const cloudCfg = window.NutriFeatures.loadCloudConfig();
+
     container.innerHTML = `
       <div class="page-head">
         <div>
           <h2>⚖️ Corpo, Fitdays &amp; DNA</h2>
-          <p class="muted-sm">Bioimpedância Health Connect + histórico 7 dias + DNA Genera.</p>
+          <p class="muted-sm">Bioimpedância Health Connect + tendência 7d + Diet Break PPARG.</p>
         </div>
+        <button class="btn-outline sm" onclick="NutriApp.openRemindersModal()">🔔 Alertas</button>
       </div>
 
       <section class="card hc-card">
@@ -755,6 +884,10 @@
           <input type="checkbox" ${state.useActiveBonus ? 'checked' : ''} onchange="NutriApp.toggleActiveBonus(this.checked)">
           <span>Somar bônus de calorias ativas (Health Connect) na meta do dia</span>
         </label>
+        <label class="switch-row" style="margin-top:8px;">
+          <input type="checkbox" ${state.dynamicTmbAdjust ? 'checked' : ''} onchange="NutriApp.toggleDynamicTmb(this.checked)">
+          <span>Ajuste Dinâmico de TMB conforme peso do Fitdays cai</span>
+        </label>
         <div class="hc-tip">
           💡 <strong>Fitdays:</strong> No app <em>Fitdays</em>, vá em <strong>Conta → Configurações → Health Connect</strong> e ative a sincronização.
         </div>
@@ -771,6 +904,21 @@
 
       <section class="card">
         <div class="section-head">
+          <h3>📊 Relatório Semanal &amp; Tendência</h3>
+          <span class="chip ${cutStatus.shouldSuggestBreak ? 'chip-amber' : 'chip-green'}">${cutStatus.streakCutting > 0 ? `${cutStatus.streakCutting}d em déficit` : 'Estável'}</span>
+        </div>
+        <div class="evo-grid">
+          <div class="evo-box"><span>Média Móvel (7d)</span><strong>${evo.movingAvgWeight} kg</strong></div>
+          <div class="evo-box"><span>Ritmo Semanal</span><strong>${evo.weeklyRateKg !== null ? (evo.weeklyRateKg > 0 ? '+' : '') + evo.weeklyRateKg + ' kg/sem' : '—'}</strong></div>
+          <div class="evo-box"><span>Média Real (${evo.kcalDays}d)</span><strong>${evo.avgRealKcal ? evo.avgRealKcal + ' kcal' : '—'}</strong></div>
+          <div class="evo-box"><span>Projeção (80 kg)</span><strong>${evo.remainingKg} kg</strong></div>
+        </div>
+        <div class="muted-sm" style="margin-top:8px;">🎯 <strong>Previsão:</strong> ${escapeHtml(evo.etaText)}</div>
+        ${cutStatus.shouldSuggestBreak ? `<div class="rebalance-banner warn" style="margin-top:8px;">🔄 ${escapeHtml(cutStatus.reason)}</div>` : ''}
+      </section>
+
+      <section class="card">
+        <div class="section-head">
           <h3>Adesão dos Últimos 7 Dias</h3>
           <span class="muted-sm">Toque no dia para abrir</span>
         </div>
@@ -779,8 +927,8 @@
 
       <section class="card">
         <div class="section-head">
-          <h3>Evolução de Peso (kg)</h3>
-          <span class="muted-sm">${escapeHtml(latest.source || 'Fitdays')} • ${latest.date}</span>
+          <h3>Evolução de Peso &amp; Média Móvel (kg)</h3>
+          <span class="muted-sm">Linha tracejada = média 7d</span>
         </div>
         ${window.HealthBridge.renderWeightChartSVG(hs.history)}
       </section>
@@ -804,13 +952,21 @@
 
       <section class="card">
         <div class="section-head">
-          <h3>☁️ Backup &amp; Atualização Automática (v${APP_VERSION})</h3>
+          <h3>☁️ Nuvem, Backup &amp; OTA (v${APP_VERSION})</h3>
+          <span class="chip ${cloudCfg.token ? 'chip-green' : ''}">${cloudCfg.token ? 'Gist Ativo' : 'Local'}</span>
         </div>
-        <p class="muted-sm" style="margin-bottom:9px;">O app carrega direto do GitHub Pages (igual ao Life Sheet) e atualiza sem precisar reinstalar o APK.</p>
+        <p class="muted-sm" style="margin-bottom:9px;">
+          ${cloudCfg.lastCloudSync ? `Última nuvem: ${new Date(cloudCfg.lastCloudSync).toLocaleString('pt-BR')}` : 'Salve e restaure automaticamente na nuvem via GitHub Gist privado ou JSON local.'}
+        </p>
+        <div class="hc-btns" style="margin-bottom:8px;">
+          <button class="btn-primary sm" onclick="NutriApp.cloudSyncPush()">⬆️ Enviar Nuvem</button>
+          <button class="btn-outline sm" onclick="NutriApp.cloudSyncPull()">⬇️ Restaurar Nuvem</button>
+          <button class="btn-outline sm" onclick="NutriApp.openCloudSyncModal()">⚙️ Config. Nuvem</button>
+        </div>
         <div class="hc-btns">
-          <button class="btn-outline sm" onclick="NutriApp.exportBackup()">⬇ Exportar Backup</button>
-          <button class="btn-outline sm" onclick="NutriApp.triggerImportBackup()">⬆ Importar</button>
-          <button class="btn-primary sm" onclick="NutriApp.forceOTAUpdate()">↻ Atualizar App</button>
+          <button class="btn-outline sm" onclick="NutriApp.exportBackup()">⬇ JSON Local</button>
+          <button class="btn-outline sm" onclick="NutriApp.triggerImportBackup()">⬆ Importar JSON</button>
+          <button class="btn-outline sm" onclick="NutriApp.forceOTAUpdate()">↻ Atualizar App</button>
         </div>
         <input id="backup-file-input" type="file" accept="application/json" style="display:none" onchange="NutriApp.handleImportBackup(this)">
       </section>
@@ -828,9 +984,27 @@
     document.getElementById('modal-overlay').classList.remove('open');
   }
 
-  // Modal de Troca Universal (TBCA + Curados, mesmo grupo ou todos os grupos)
+  function filterFoodsByMode(mode, query, opts) {
+    if (mode === 'favs') {
+      const favIds = state.favorites || [];
+      const q = window.normText(query || '');
+      return favIds
+        .map((id) => window.FOODS[id])
+        .filter((f) => f && f.id !== opts.excludeId && (!opts.hideLactose || !f.lactose) && (!q || f._norm.includes(q)));
+    }
+    if (mode === 'recent') {
+      const recIds = state.recentFoods || [];
+      const q = window.normText(query || '');
+      return recIds
+        .map((id) => window.FOODS[id])
+        .filter((f) => f && f.id !== opts.excludeId && (!opts.hideLactose || !f.lactose) && (!q || f._norm.includes(q)));
+    }
+    return window.searchFoods(query, opts);
+  }
+
+  // Modal de Troca Universal (TBCA + Curados, mesmo grupo ou todos os grupos + Favoritos/Recentes)
   function openSwapModal(mealId, itemUid) {
-    ui.swapCtx = { mealId, itemUid, query: '', allGroups: false, hideLactose: state.hideLactoseDefault };
+    ui.swapCtx = { mealId, itemUid, query: '', allGroups: false, hideLactose: state.hideLactoseDefault, filterMode: 'all' };
     renderSwapModalContent(true);
   }
 
@@ -843,7 +1017,7 @@
     if (!item) return;
 
     const curFood = window.FOODS[item.foodId];
-    const results = window.searchFoods(ctx.query, {
+    const results = filterFoodsByMode(ctx.filterMode, ctx.query, {
       group: ctx.allGroups ? 'all' : curFood.group,
       excludeId: curFood.id,
       hideLactose: ctx.hideLactose,
@@ -853,15 +1027,19 @@
     const listHtml = results.map((alt) => {
       const sub = window.calcSmartSubstitution(curFood.id, item.qty, alt.id);
       const warns = sub.warnings.map((w) => `<span class="chip chip-red">${w}</span>`).join('');
+      const isFav = (state.favorites || []).includes(alt.id);
       return `
-        <button class="swap-opt" onclick="NutriApp.confirmSwap('${ctx.mealId}', '${ctx.itemUid}', '${alt.id}', ${sub.qty})">
-          <div style="min-width:0;flex:1;">
-            <strong>${escapeHtml(alt.name)}</strong>
-            <div class="muted-sm">${sub.macros.kcal} kcal • P ${sub.macros.p}g • C ${sub.macros.c}g • G ${sub.macros.g}g</div>
-            <div class="tag-row"><span class="chip chip-green">Por ${sub.mode}</span>${alt.source ? '<span class="chip">TBCA</span>' : ''}${warns}</div>
-          </div>
-          <span class="sub-qty">${sub.qty}${alt.unit}</span>
-        </button>
+        <div class="swap-opt-row">
+          <button class="fav-star ${isFav ? 'on' : ''}" onclick="NutriApp.toggleFavoriteFood('${alt.id}', 'swap')" title="Favoritar">${isFav ? '★' : '☆'}</button>
+          <button class="swap-opt" style="flex:1;" onclick="NutriApp.confirmSwap('${ctx.mealId}', '${ctx.itemUid}', '${alt.id}', ${sub.qty})">
+            <div style="min-width:0;flex:1;">
+              <strong>${escapeHtml(alt.name)}</strong>
+              <div class="muted-sm">${sub.macros.kcal} kcal • P ${sub.macros.p}g • C ${sub.macros.c}g • G ${sub.macros.g}g</div>
+              <div class="tag-row"><span class="chip chip-green">Por ${sub.mode}</span>${alt.source ? '<span class="chip">TBCA</span>' : ''}${warns}</div>
+            </div>
+            <span class="sub-qty">${sub.qty}${alt.unit}</span>
+          </button>
+        </div>
       `;
     }).join('');
 
@@ -871,6 +1049,11 @@
           Trocando <strong>${escapeHtml(curFood.name)} (${item.qty}${curFood.unit})</strong>:
         </p>
         <input id="swap-search-input" type="search" class="search-input" placeholder="Buscar qualquer alimento na TBCA..." value="${escapeHtml(ctx.query)}" oninput="NutriApp.updateSwapSearch(this.value)">
+        <div class="opt-row" style="margin-bottom:8px;">
+          <button id="swap-fm-all" class="opt-pill ${ctx.filterMode === 'all' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('all')">Todos</button>
+          <button id="swap-fm-favs" class="opt-pill ${ctx.filterMode === 'favs' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('favs')">★ Favoritos</button>
+          <button id="swap-fm-recent" class="opt-pill ${ctx.filterMode === 'recent' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('recent')">🕒 Recentes</button>
+        </div>
         <div class="filter-bar" style="margin-bottom:8px;">
           <label class="switch-row"><input type="checkbox" ${ctx.allGroups ? 'checked' : ''} onchange="NutriApp.toggleSwapAllGroups(this.checked)"><span>Todos os grupos</span></label>
           <label class="switch-row"><input type="checkbox" ${ctx.hideLactose ? 'checked' : ''} onchange="NutriApp.toggleSwapHideLactose(this.checked)"><span>Sem lactose</span></label>
@@ -879,6 +1062,10 @@
       `;
       openModal('Trocar Ingrediente (TBCA)', html);
     } else {
+      ['all', 'favs', 'recent'].forEach((m) => {
+        const btn = document.getElementById('swap-fm-' + m);
+        if (btn) btn.classList.toggle('active', ctx.filterMode === m);
+      });
       const box = document.getElementById('swap-results-box');
       if (box) box.innerHTML = listHtml || '<div class="empty-state">Nenhum alimento encontrado.</div>';
     }
@@ -886,24 +1073,30 @@
 
   // Modal para Adicionar Qualquer Alimento TBCA Direto na Refeição
   function openAddFoodToMealModal(mealId) {
-    ui.addFoodCtx = { mealId, query: '', hideLactose: state.hideLactoseDefault };
+    ui.addFoodCtx = { mealId, query: '', hideLactose: state.hideLactoseDefault, filterMode: 'all' };
     renderAddFoodModalContent(true);
   }
 
   function renderAddFoodModalContent(openFresh) {
     const ctx = ui.addFoodCtx;
     if (!ctx) return;
-    const results = window.searchFoods(ctx.query, { group: 'all', hideLactose: ctx.hideLactose, limit: 40 });
-    const listHtml = results.map((f) => `
-      <button class="swap-opt" onclick="NutriApp.addFoodToMeal('${ctx.mealId}', '${f.id}')">
-        <div style="min-width:0;flex:1;">
-          <strong>${escapeHtml(f.name)}</strong>
-          <div class="muted-sm">100${f.unit}: ${f.kcal} kcal • P ${f.p}g • C ${f.c}g • G ${f.g}g</div>
-          ${f.lactose ? '<span class="chip chip-red">⚠️ Lactose</span>' : ''}
+    const results = filterFoodsByMode(ctx.filterMode, ctx.query, { group: 'all', hideLactose: ctx.hideLactose, limit: 40 });
+    const listHtml = results.map((f) => {
+      const isFav = (state.favorites || []).includes(f.id);
+      return `
+        <div class="swap-opt-row">
+          <button class="fav-star ${isFav ? 'on' : ''}" onclick="NutriApp.toggleFavoriteFood('${f.id}', 'add')" title="Favoritar">${isFav ? '★' : '☆'}</button>
+          <button class="swap-opt" style="flex:1;" onclick="NutriApp.addFoodToMeal('${ctx.mealId}', '${f.id}')">
+            <div style="min-width:0;flex:1;">
+              <strong>${escapeHtml(f.name)}</strong>
+              <div class="muted-sm">100${f.unit}: ${f.kcal} kcal • P ${f.p}g • C ${f.c}g • G ${f.g}g</div>
+              ${f.lactose ? '<span class="chip chip-red">⚠️ Lactose</span>' : ''}
+            </div>
+            <span class="chip chip-green">+ Add</span>
+          </button>
         </div>
-        <span class="chip chip-green">+ Add</span>
-      </button>
-    `).join('');
+      `;
+    }).join('');
 
     if (openFresh) {
       const html = `
@@ -914,11 +1107,20 @@
             <span>g</span>
           </div>
         </div>
+        <div class="opt-row" style="margin-bottom:8px;">
+          <button id="add-fm-all" class="opt-pill ${ctx.filterMode === 'all' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('all')">Todos</button>
+          <button id="add-fm-favs" class="opt-pill ${ctx.filterMode === 'favs' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('favs')">★ Favoritos</button>
+          <button id="add-fm-recent" class="opt-pill ${ctx.filterMode === 'recent' ? 'active' : ''}" onclick="NutriApp.setAddFilterMode('recent')">🕒 Recentes</button>
+        </div>
         <label class="switch-row" style="margin-bottom:8px;"><input type="checkbox" ${ctx.hideLactose ? 'checked' : ''} onchange="NutriApp.toggleAddFoodHideLactose(this.checked)"><span>Ocultar alimentos com lactose (MCM6)</span></label>
-        <div id="addfood-results" class="swap-list">${listHtml}</div>
+        <div id="addfood-results" class="swap-list">${listHtml || '<div class="empty-state">Nenhum alimento encontrado.</div>'}</div>
       `;
       openModal('Adicionar Alimento TBCA', html);
     } else {
+      ['all', 'favs', 'recent'].forEach((m) => {
+        const btn = document.getElementById('add-fm-' + m);
+        if (btn) btn.classList.toggle('active', ctx.filterMode === m);
+      });
       const box = document.getElementById('addfood-results');
       if (box) box.innerHTML = listHtml || '<div class="empty-state">Nenhum alimento encontrado.</div>';
     }
@@ -1144,6 +1346,203 @@
     `);
   }
 
+  // ==================== MODAIS DAS 10 MELHORIAS (v3.0) ====================
+
+  // 1. Lista de Compras Automática
+  function openShoppingListModal() {
+    const plan = getPlan();
+    const items = window.NutriFeatures.generateShoppingList(plan, ui.shopDays, state.marmitas, ui.shopIncludeMarmitas);
+    const listHtml = items.map((it) => {
+      const checked = !!(state.shoppingChecked && state.shoppingChecked[it.foodId]);
+      const qtyTxt = window.NutriFeatures.formatShopQty(it.totalQty, it.unit);
+      const rawTxt = it.rawQty ? ` • comprar ~${window.NutriFeatures.formatShopQty(it.rawQty, it.unit)} ${it.rawLabel}` : '';
+      return `
+        <div class="food-row ${checked ? 'checked' : ''}" onclick="NutriApp.toggleShoppingItem('${it.foodId}')" style="cursor:pointer;">
+          <button class="check-box ${checked ? 'on' : ''}">${checked ? '✓' : ''}</button>
+          <div class="food-info">
+            <div class="food-name">${escapeHtml(it.name)}</div>
+            <div class="food-sub"><strong>${qtyTxt}</strong>${escapeHtml(rawTxt)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const html = `
+      <div class="opt-row" style="margin-bottom:8px;">
+        ${[3, 5, 7].map((d) => `<button class="opt-pill ${ui.shopDays === d ? 'active' : ''}" onclick="NutriApp.setShopDays(${d})">${d} dias</button>`).join('')}
+      </div>
+      <label class="switch-row" style="margin-bottom:10px;">
+        <input type="checkbox" ${ui.shopIncludeMarmitas ? 'checked' : ''} onchange="NutriApp.setShopIncludeMarmitas(this.checked)">
+        <span>Somar reposição de Marmitas (até 3 potes cada)</span>
+      </label>
+      <div class="hc-btns" style="margin-bottom:10px;">
+        <button class="btn-primary sm" onclick="NutriApp.copyShoppingList()">📋 Copiar p/ WhatsApp</button>
+        <button class="btn-outline sm" onclick="NutriApp.clearShoppingChecked()">Limpar marcados</button>
+      </div>
+      <div class="food-list">${listHtml || '<div class="empty-state">Nenhum item.</div>'}</div>
+    `;
+    openModal(`🛒 Lista de Compras (${ui.shopDays}d — ${plan.shortLabel || plan.name})`, html);
+  }
+
+  // 2. Lembretes Nativos Inteligentes (Capacitor LocalNotifications)
+  function openRemindersModal() {
+    const r = state.reminders || window.NutriFeatures.DEFAULT_REMINDERS;
+    const html = `
+      <div class="form-stack">
+        <p class="muted-sm">Configure lembretes diários nativos no seu Android (Capacitor Local Notifications):</p>
+        <label class="switch-row rem-row">
+          <input id="rem-water" type="checkbox" ${r.water ? 'checked' : ''}>
+          <span>💧 <strong>Hidratação</strong> (a cada 2h, 08h–20h • meta de água)</span>
+        </label>
+        <label class="switch-row rem-row">
+          <input id="rem-caf" type="checkbox" ${r.caffeineCutoff ? 'checked' : ''}>
+          <span>☕ <strong>Corte de Cafeína 12h</strong> (gene ADORA2A — sono profundo)</span>
+        </label>
+        <label class="switch-row rem-row">
+          <input id="rem-meals" type="checkbox" ${r.meals ? 'checked' : ''}>
+          <span>🍽️ <strong>Refeições</strong> (08:00, 12:30, 16:30 e 20:00)</span>
+        </label>
+        <label class="switch-row rem-row">
+          <input id="rem-fitdays" type="checkbox" ${r.fitdays ? 'checked' : ''}>
+          <span>⚖️ <strong>Pesagem Fitdays</strong> (07:30 em jejum)</span>
+        </label>
+        <button class="btn-primary full" onclick="NutriApp.saveReminders()">🔔 Salvar &amp; Agendar Alertas</button>
+      </div>
+    `;
+    openModal('🔔 Lembretes Inteligentes', html);
+  }
+
+  // 3. Banco de Calorias Semanal
+  function openWeeklyBankModal() {
+    const wb = window.NutriFeatures.computeWeeklyBank(state, state.selectedDate, computeDayConsumedKcalOnly, getPlan);
+    const rowsHtml = wb.rows.map((r) => `
+      <div class="extra-row" style="${r.isSelected ? 'background:var(--accent-soft);border-radius:8px;padding:7px 8px;' : ''}">
+        <div>
+          <strong>${r.label} (${r.iso.slice(5)}) ${r.isWeekend ? '🎉' : ''}</strong>
+          <div class="muted-sm">Meta: ${r.plannedTarget} kcal</div>
+        </div>
+        <strong>${r.consumed > 0 ? r.consumed + ' kcal' : '—'}</strong>
+      </div>
+    `).join('');
+
+    const html = `
+      <div class="form-stack">
+        <div class="evo-grid">
+          <div class="evo-box"><span>Saldo Acumulado</span><strong>${wb.balanceKcal >= 0 ? '+' : ''}${wb.balanceKcal} kcal</strong></div>
+          <div class="evo-box"><span>Ajuste Hoje</span><strong>${wb.appliedDeltaToday >= 0 ? '+' : ''}${wb.appliedDeltaToday} kcal</strong></div>
+        </div>
+        <label class="switch-row">
+          <input type="checkbox" ${state.useWeeklyBank ? 'checked' : ''} onchange="NutriApp.toggleWeeklyBank(this.checked)">
+          <span>Redistribuir saldo dos dias anteriores automaticamente (±250 kcal/dia)</span>
+        </label>
+        <label>Reserva para Fim de Semana (economizar Seg–Sex p/ gastar Sáb/Dom):
+          <div class="opt-row" style="margin-top:6px;">
+            ${[0, 100, 150, 200].map((v) => `<button class="opt-pill ${(state.weekendReserveKcal || 0) === v ? 'active' : ''}" onclick="NutriApp.setWeekendReserve(${v})">${v === 0 ? 'Desligado' : `−${v}/dia (+${Math.round(v * 2.5)} fds)`}</button>`).join('')}
+          </div>
+        </label>
+        <div style="margin-top:4px;">${rowsHtml}</div>
+      </div>
+    `;
+    openModal('📅 Banco de Calorias Semanal', html);
+  }
+
+  // 7. Conversor Cru <-> Cozido
+  function openCookingConverterModal(foodId, qty) {
+    if (foodId && window.NutriFeatures.COOKING_FACTORS[foodId]) ui.convFoodId = foodId;
+    if (qty) ui.convQty = Math.round(qty);
+    renderCookingConverterModal();
+  }
+
+  function renderCookingConverterModal() {
+    const keys = Object.keys(window.NutriFeatures.COOKING_FACTORS);
+    const cf = window.NutriFeatures.COOKING_FACTORS[ui.convFoodId] || window.NutriFeatures.COOKING_FACTORS.frango_peito;
+    const isCookedToRaw = ui.convDir === 'cookedToRaw';
+    const result = isCookedToRaw
+      ? Math.round(ui.convQty / cf.ratio)
+      : Math.round(ui.convQty * cf.ratio);
+
+    const optsHtml = keys.map((k) => {
+      const f = window.FOODS[k];
+      return `<option value="${k}" ${k === ui.convFoodId ? 'selected' : ''}>${escapeHtml(f ? f.name : k)}</option>`;
+    }).join('');
+
+    const html = `
+      <div class="form-stack">
+        <p class="muted-sm">Calcule exatamente quanto pesar cru na panela ou cozido no prato (ideal para marmitas em lote):</p>
+        <label>Alimento
+          <select class="select-input" onchange="NutriApp.setConvFood(this.value)">${optsHtml}</select>
+        </label>
+        <div class="opt-row">
+          <button class="opt-pill ${isCookedToRaw ? 'active' : ''}" onclick="NutriApp.setConvDir('cookedToRaw')">Pronto → Cru</button>
+          <button class="opt-pill ${!isCookedToRaw ? 'active' : ''}" onclick="NutriApp.setConvDir('rawToCooked')">Cru → Pronto</button>
+        </div>
+        <label>Peso ${isCookedToRaw ? cf.cookedLabel : cf.rawLabel} (g)
+          <input type="number" class="num-input full" value="${ui.convQty}" min="10" step="10" oninput="NutriApp.setConvQty(this.value)">
+        </label>
+        <div class="conv-result-box">
+          <div class="muted-sm">Equivale a (${isCookedToRaw ? cf.rawLabel : cf.cookedLabel}):</div>
+          <strong>${result} g</strong>
+          <div class="muted-sm">Fator de cocção: ×${cf.ratio.toFixed(2)} • Para 5 marmitas: <strong>${window.NutriFeatures.formatShopQty(result * 5, 'g')}</strong></div>
+        </div>
+      </div>
+    `;
+    openModal('⚖️ Conversor Cru ↔ Cozido', html);
+  }
+
+  // 8. Modo "Comi Fora / Restaurante"
+  function openRestaurantModal() {
+    const mult = ui.restPortion || 1.0;
+    const listHtml = window.NutriFeatures.RESTAURANT_PRESETS.map((p) => {
+      const kcal = Math.round(p.kcal * mult);
+      const prot = Math.round(p.p * mult);
+      const carb = Math.round(p.c * mult);
+      const fat = Math.round(p.g * mult);
+      return `
+        <button class="swap-opt" onclick="NutriApp.addRestaurantPreset('${p.id}')">
+          <div style="min-width:0;flex:1;">
+            <strong>${p.icon} ${escapeHtml(p.name)}</strong>
+            <div class="muted-sm">${kcal} kcal • P ${prot}g • C ${carb}g • G ${fat}g</div>
+            ${p.lactose ? '<span class="chip chip-red">⚠️ Contém Lactose (MCM6)</span>' : '<span class="chip chip-green">Zero Lactose</span>'}
+          </div>
+          <span class="sub-qty">+${kcal}</span>
+        </button>
+      `;
+    }).join('');
+
+    const html = `
+      <p class="muted-sm" style="margin-bottom:8px;">Escolha o tamanho da porção e toque no prato — o resto do dia rebalanceia na hora:</p>
+      <div class="opt-row" style="margin-bottom:10px;">
+        <button class="opt-pill ${mult === 0.75 ? 'active' : ''}" onclick="NutriApp.setRestPortion(0.75)">Porção P (75%)</button>
+        <button class="opt-pill ${mult === 1.0 ? 'active' : ''}" onclick="NutriApp.setRestPortion(1.0)">Porção M (100%)</button>
+        <button class="opt-pill ${mult === 1.35 ? 'active' : ''}" onclick="NutriApp.setRestPortion(1.35)">Porção G (135%)</button>
+      </div>
+      <div class="swap-list">${listHtml}</div>
+    `;
+    openModal('🍽️ Modo Comi Fora / Restaurante', html);
+  }
+
+  // 10. Configuração de Cloud Sync (GitHub Gist Privado)
+  function openCloudSyncModal() {
+    const cfg = window.NutriFeatures.loadCloudConfig();
+    const html = `
+      <div class="form-stack">
+        <p class="muted-sm">Salve todo o seu histórico, marmitas e pesagens Fitdays em um <strong>GitHub Gist secreto</strong> (100% privado, sem servidor externo).</p>
+        <label>GitHub Personal Access Token (escopo: <code>gist</code>)
+          <input id="cloud-token" type="password" class="text-input" placeholder="ghp_xxxxxxxx..." value="${escapeHtml(cfg.token || '')}">
+        </label>
+        <label>Gist ID (opcional — criado automaticamente no 1º envio)
+          <input id="cloud-gist-id" type="text" class="text-input" placeholder="Deixe vazio para criar novo" value="${escapeHtml(cfg.gistId || '')}">
+        </label>
+        <label class="switch-row">
+          <input id="cloud-auto" type="checkbox" ${cfg.autoSync ? 'checked' : ''}>
+          <span>Enviar backup automático na nuvem ao fechar/salvar pesagens</span>
+        </label>
+        <button class="btn-primary full" onclick="NutriApp.saveCloudConfig()">Salvar &amp; Testar Envio</button>
+      </div>
+    `;
+    openModal('☁️ Configurar Nuvem (GitHub Gist)', html);
+  }
+
   function formatDateBR(iso) {
     if (iso === todayKey()) return 'Hoje • ' + iso.split('-').reverse().slice(0, 2).join('/');
     const [y, m, d] = iso.split('-');
@@ -1312,6 +1711,7 @@
     },
     openSwapModal,
     updateSwapSearch(q) { if (ui.swapCtx) { ui.swapCtx.query = q; renderSwapModalContent(false); } },
+    setSwapFilterMode(m) { if (ui.swapCtx) { ui.swapCtx.filterMode = m; renderSwapModalContent(false); } },
     toggleSwapAllGroups(v) { if (ui.swapCtx) { ui.swapCtx.allGroups = !!v; renderSwapModalContent(false); } },
     toggleSwapHideLactose(v) { if (ui.swapCtx) { ui.swapCtx.hideLactose = !!v; renderSwapModalContent(false); } },
     confirmSwap(mealId, uid, newFoodId, newQty) {
@@ -1322,6 +1722,7 @@
       item.foodId = newFoodId;
       item.qty = newQty;
       item.userEdited = true;
+      recordRecentFood(newFoodId);
       saveState();
       closeModal();
       renderToday();
@@ -1330,6 +1731,7 @@
     },
     openAddFoodToMealModal,
     updateAddFoodSearch(q) { if (ui.addFoodCtx) { ui.addFoodCtx.query = q; renderAddFoodModalContent(false); } },
+    setAddFilterMode(m) { if (ui.addFoodCtx) { ui.addFoodCtx.filterMode = m; renderAddFoodModalContent(false); } },
     toggleAddFoodHideLactose(v) { if (ui.addFoodCtx) { ui.addFoodCtx.hideLactose = !!v; renderAddFoodModalContent(false); } },
     addFoodToMeal(mealId, foodId) {
       const day = getCurrentDay();
@@ -1339,10 +1741,20 @@
       const qty = Math.max(5, parseInt(qtyEl ? qtyEl.value : '100', 10) || 100);
       meal.skipped = false;
       meal.items.push({ uid: makeUid(meal.id), foodId, qty, checked: false, userEdited: true });
+      recordRecentFood(foodId);
       saveState();
       closeModal();
       renderToday();
       showToast(`Adicionado ${window.FOODS[foodId].name} (${qty}${window.FOODS[foodId].unit})`);
+    },
+    toggleFavoriteFood(foodId, modalType) {
+      if (!Array.isArray(state.favorites)) state.favorites = [];
+      const idx = state.favorites.indexOf(foodId);
+      if (idx >= 0) state.favorites.splice(idx, 1);
+      else state.favorites.unshift(foodId);
+      saveState();
+      if (modalType === 'swap') renderSwapModalContent(false);
+      else if (modalType === 'add') renderAddFoodModalContent(false);
     },
     openPickMarmitaModal,
     openUseMarmitaMealPicker,
@@ -1540,6 +1952,172 @@
         }
       } catch (_) {}
       location.reload();
+    },
+
+    // === AÇÕES DAS 10 MELHORIAS (v3.0) ===
+    openShoppingListModal,
+    setShopDays(d) { ui.shopDays = d; openShoppingListModal(); },
+    setShopIncludeMarmitas(v) { ui.shopIncludeMarmitas = !!v; openShoppingListModal(); },
+    toggleShoppingItem(foodId) {
+      if (!state.shoppingChecked) state.shoppingChecked = {};
+      state.shoppingChecked[foodId] = !state.shoppingChecked[foodId];
+      saveState();
+      openShoppingListModal();
+    },
+    clearShoppingChecked() {
+      state.shoppingChecked = {};
+      saveState();
+      openShoppingListModal();
+      showToast('Lista de compras desmarcada.');
+    },
+    copyShoppingList() {
+      const plan = getPlan();
+      const items = window.NutriFeatures.generateShoppingList(plan, ui.shopDays, state.marmitas, ui.shopIncludeMarmitas);
+      const lines = [`🛒 *Lista de Compras NutriGuide (${ui.shopDays} dias — ${plan.shortLabel || plan.name})*`];
+      items.forEach((it) => {
+        const mark = (state.shoppingChecked && state.shoppingChecked[it.foodId]) ? '✅' : '⬜';
+        const q = it.rawQty
+          ? `${window.NutriFeatures.formatShopQty(it.rawQty, it.unit)} (${it.rawLabel})`
+          : window.NutriFeatures.formatShopQty(it.totalQty, it.unit);
+        lines.push(`${mark} ${it.name}: ${q}`);
+      });
+      const txt = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Lista copiada para colar no WhatsApp!')).catch(() => showToast('Não foi possível copiar.'));
+      } else {
+        prompt('Copie sua lista:', txt);
+      }
+    },
+
+    openRemindersModal,
+    async saveReminders() {
+      state.reminders = {
+        water: !!(document.getElementById('rem-water') || {}).checked,
+        caffeineCutoff: !!(document.getElementById('rem-caf') || {}).checked,
+        meals: !!(document.getElementById('rem-meals') || {}).checked,
+        fitdays: !!(document.getElementById('rem-fitdays') || {}).checked
+      };
+      saveState();
+      const res = await window.NutriFeatures.syncNativeReminders(state.reminders, getPlan());
+      closeModal();
+      showToast(res.message);
+    },
+
+    openWeeklyBankModal,
+    toggleWeeklyBank(v) { state.useWeeklyBank = !!v; saveState(); openWeeklyBankModal(); renderToday(); },
+    setWeekendReserve(v) { state.weekendReserveKcal = Number(v) || 0; saveState(); openWeeklyBankModal(); renderToday(); },
+
+    toggleSupplement(suppId) {
+      const day = getCurrentDay();
+      if (!day.supps) day.supps = {};
+      day.supps[suppId] = !day.supps[suppId];
+      saveState();
+      renderToday();
+    },
+    addCustomSupplement() {
+      const name = prompt('Nome do novo suplemento (ex: Magnésio Inositol 300mg):');
+      if (!name || !name.trim()) return;
+      state.supplements.push({ id: makeUid('sup'), name: name.trim(), tag: 'Personalizado', time: 'Diário' });
+      saveState();
+      renderToday();
+      showToast('Suplemento adicionado!');
+    },
+
+    copyYesterdayToToday() {
+      const [y, m, d] = state.selectedDate.split('-').map(Number);
+      const prev = new Date(y, m - 1, d - 1);
+      const prevIso = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-${String(prev.getDate()).padStart(2, '0')}`;
+      const prevDay = state.days && state.days[prevIso];
+      if (!prevDay || !prevDay.meals) {
+        showToast('Nenhum registro encontrado no dia anterior.');
+        return;
+      }
+      if (!confirm('Copiar refeições e porções do dia anterior para hoje (desmarcadas)?')) return;
+      const cur = getCurrentDay();
+      cur.planId = prevDay.planId || cur.planId;
+      cur.meals = clone(prevDay.meals).map((meal) => ({
+        ...meal,
+        items: meal.items.map((it) => ({ ...it, uid: makeUid(meal.id), checked: false }))
+      }));
+      saveState();
+      renderAll();
+      showToast('Refeições de ontem copiadas para hoje!');
+    },
+
+    toggleDynamicTmb(v) {
+      state.dynamicTmbAdjust = !!v;
+      saveState();
+      renderAll();
+      showToast(v ? 'Ajuste dinâmico de TMB ativado!' : 'Meta fixa do plano mantida.');
+    },
+
+    openCookingConverterModal,
+    setConvFood(fid) { ui.convFoodId = fid; renderCookingConverterModal(); },
+    setConvDir(dir) { ui.convDir = dir; renderCookingConverterModal(); },
+    setConvQty(val) { ui.convQty = Math.max(10, parseInt(val, 10) || 100); renderCookingConverterModal(); },
+
+    openRestaurantModal,
+    setRestPortion(m) { ui.restPortion = m; openRestaurantModal(); },
+    addRestaurantPreset(presetId) {
+      const p = window.NutriFeatures.RESTAURANT_PRESETS.find((x) => x.id === presetId);
+      if (!p) return;
+      const mult = ui.restPortion || 1.0;
+      const sizeLbl = mult === 0.75 ? 'P' : (mult === 1.35 ? 'G' : 'M');
+      const day = getCurrentDay();
+      if (!day.extras) day.extras = [];
+      day.extras.push({
+        name: `${p.icon} ${p.name} (${sizeLbl})`,
+        kcal: Math.round(p.kcal * mult),
+        p: Math.round(p.p * mult),
+        c: Math.round(p.c * mult),
+        g: Math.round(p.g * mult)
+      });
+      saveState();
+      closeModal();
+      renderToday();
+      showToast(`Registrado (${Math.round(p.kcal * mult)} kcal) — restante do dia rebalanceado!`);
+    },
+
+    openCloudSyncModal,
+    async saveCloudConfig() {
+      const token = (document.getElementById('cloud-token') || {}).value || '';
+      const gistId = (document.getElementById('cloud-gist-id') || {}).value || '';
+      const autoSync = !!(document.getElementById('cloud-auto') || {}).checked;
+      window.NutriFeatures.saveCloudConfig({ token: token.trim(), gistId: gistId.trim(), autoSync, lastCloudSync: null });
+      closeModal();
+      if (token.trim()) {
+        await window.NutriApp.cloudSyncPush();
+      } else {
+        renderBody();
+        showToast('Configuração de nuvem limpa.');
+      }
+    },
+    async cloudSyncPush() {
+      showToast('☁️ Enviando backup para a nuvem...');
+      const payload = {
+        version: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        appState: state,
+        healthState: window.HealthBridge.loadHealthState()
+      };
+      const res = await window.NutriFeatures.pushToGist(payload);
+      renderBody();
+      showToast(res.message);
+    },
+    async cloudSyncPull() {
+      showToast('☁️ Baixando backup da nuvem...');
+      const res = await window.NutriFeatures.pullFromGist();
+      if (res.ok && res.data) {
+        if (res.data.appState && res.data.appState.days) {
+          state = res.data.appState;
+          saveState();
+        }
+        if (res.data.healthState && res.data.healthState.history) {
+          window.HealthBridge.saveHealthState(res.data.healthState);
+        }
+        renderAll();
+      }
+      showToast(res.message);
     },
     closeModal
   };

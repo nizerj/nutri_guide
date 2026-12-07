@@ -808,3 +808,110 @@ html, body {
 .week-bar-fill.over { background: var(--danger); }
 .week-lbl { font-size: 10.5px; color: var(--muted); text-transform: capitalize; font-weight: 600; }
 .week-val { font-size: 9.5px; color: var(--text); font-weight: 700; }
+
+/* ==================== v3.0 — 10 MELHORIAS ==================== */
+.supp-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.supp-pill {
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.supp-pill.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.cook-hint-btn {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 0 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: 2px;
+}
+.cook-hint-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.swap-opt-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.fav-star {
+  width: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.fav-star.on {
+  color: var(--amber);
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.evo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.evo-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.evo-box span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.evo-box strong {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.conv-result-box {
+  background: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.conv-result-box strong {
+  font-size: 26px;
+  color: var(--accent);
+}
+
+.rem-row {
+  padding: 9px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}

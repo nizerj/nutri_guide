@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nutriguide-v2.1.0';
+const CACHE_NAME = 'nutriguide-v3.0.0';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './js/foods.js',
   './js/plans.js',
   './js/health.js',
+  './js/features.js',
   './js/app.js',
   './assets/icon-192.png',
   './assets/icon-512.png'
