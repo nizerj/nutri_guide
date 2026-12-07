@@ -1,8 +1,8 @@
-// NutriGuide v2.0 — Guia Interativo de Dieta (TBCA 5.100+ alimentos, Rebalanceamento Universal, Marmitas, Health Connect/Fitdays)
+// NutriGuide v2.1 — Guia Interativo de Dieta (4 Modos, TBCA 5.100+ alimentos, Rebalanceamento Universal, Marmitas, Health Connect/Fitdays)
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
   let uidCounter = 1;
 
   function makeUid(prefix) {
@@ -345,8 +345,10 @@
     const plan = getPlan();
     const pill = document.getElementById('plan-pill-btn');
     if (pill) {
-      pill.textContent = plan.id === 'cutting' ? '🔥 Cutting 1.800' : '🌿 Sustentável 2.150';
+      pill.textContent = (plan.shortLabel || plan.name) + ' ▾';
+      pill.classList.toggle('super', plan.id === 'super_cutting');
       pill.classList.toggle('cutting', plan.id === 'cutting');
+      pill.classList.toggle('maint', plan.id === 'maintenance');
     }
 
     if (state.activeTab === 'today') renderToday();
@@ -1109,6 +1111,39 @@
     openModal('Registrar Bioimpedância Fitdays', html);
   }
 
+  function openPlanSelectorModal() {
+    const currentId = getPlan().id;
+    const order = ['super_cutting', 'cutting', 'sustainable', 'maintenance'];
+    const cards = order.map((pid) => {
+      const p = window.DIET_PLANS[pid];
+      if (!p) return '';
+      const active = pid === currentId;
+      const t = p.targets;
+      return `
+        <button class="plan-card-opt ${active ? 'active' : ''} accent-${p.accent || 'green'}" onclick="NutriApp.selectPlan('${pid}')">
+          <div class="plan-card-head">
+            <strong>${escapeHtml(p.shortLabel || p.name)}</strong>
+            <span class="plan-card-badge">${active ? '✓ Ativo' : escapeHtml(p.badge || '')}</span>
+          </div>
+          <div class="plan-card-desc">${escapeHtml(p.desc || p.subtitle || '')}</div>
+          <div class="plan-card-macros">
+            <span>🔥 ${t.kcal} kcal</span>
+            <span>P ${t.p}g</span>
+            <span>C ${t.c}g</span>
+            <span>G ${t.g}g</span>
+            <span>💧 ${(t.waterMl / 1000).toFixed(1)}L</span>
+          </div>
+        </button>
+      `;
+    }).join('');
+    openModal('Escolher Modo de Dieta', `
+      <p class="muted-sm" style="margin-bottom:10px;">
+        Todos os 4 protocolos respeitam sua genética Genera (Zero Lactose, base mediterrânea e cafeína até 12h). Refeições já marcadas hoje são preservadas.
+      </p>
+      <div class="plan-card-list">${cards}</div>
+    `);
+  }
+
   function formatDateBR(iso) {
     if (iso === todayKey()) return 'Hoje • ' + iso.split('-').reverse().slice(0, 2).join('/');
     const [y, m, d] = iso.split('-');
@@ -1119,12 +1154,13 @@
   window.NutriApp = {
     setTab(tab) { state.activeTab = tab; saveState(); renderAll(); },
     toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); },
-    togglePlan() {
-      const next = state.activePlan === 'sustainable' ? 'cutting' : 'sustainable';
-      state.activePlan = next;
+    togglePlan() { openPlanSelectorModal(); },
+    selectPlan(planId) {
+      const newPlan = window.DIET_PLANS[planId];
+      if (!newPlan) return;
+      state.activePlan = planId;
       const day = getCurrentDay();
-      day.planId = next;
-      const newPlan = window.DIET_PLANS[next];
+      day.planId = planId;
       day.meals.forEach((meal) => {
         const hasChecked = meal.items.some((i) => i.checked);
         if (!hasChecked && !meal.marmitaName) {
@@ -1143,8 +1179,9 @@
         }
       });
       saveState();
+      closeModal();
       renderAll();
-      showToast(`Plano alterado: ${newPlan.name} (${newPlan.targets.kcal} kcal)`);
+      showToast(`Modo alterado: ${newPlan.shortLabel || newPlan.name}`);
     },
     toggleAutoRebalance(val) {
       state.autoRebalance = !!val;

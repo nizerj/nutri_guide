@@ -37,10 +37,181 @@ window.DNA_TRAITS = [
 ];
 
 window.DIET_PLANS = {
+  super_cutting: {
+    id: 'super_cutting',
+    name: 'Super Cutting',
+    shortLabel: '⚡ Super Cut 1.500',
+    badge: '1.500 kcal • Mini-cut 2–4 sem',
+    desc: 'Déficit máximo (~1,2–1,4 kg/sem) com 185 g de proteína e altíssimo volume. Fazer em blocos curtos (2–4 sem) seguidos de Diet Break (PPARG).',
+    accent: '#ef4444',
+    targets: { kcal: 1500, p: 185, c: 112, g: 34, waterMl: 4500, steps: 12000 },
+    meals: [
+      {
+        id: 'cafe', name: 'Café Ultra-Proteico', time: '07:30',
+        options: [
+          {
+            label: 'A • Claras + Bowl Morango',
+            items: [
+              { foodId: 'ovo_inteiro', qty: 50 },
+              { foodId: 'clara_ovo', qty: 180 },
+              { foodId: 'espinafre_couve', qty: 40 },
+              { foodId: 'iogurte_zl', qty: 170 },
+              { foodId: 'morango', qty: 180 }
+            ]
+          },
+          {
+            label: 'B • Omelete Cottage',
+            items: [
+              { foodId: 'ovo_inteiro', qty: 50 },
+              { foodId: 'clara_ovo', qty: 180 },
+              { foodId: 'cottage_zl', qty: 60 },
+              { foodId: 'melao_melancia', qty: 200 }
+            ]
+          },
+          {
+            label: 'C • Shake + Aveia Enxuta',
+            items: [
+              { foodId: 'whey_iso', qty: 40 },
+              { foodId: 'aveia', qty: 20 },
+              { foodId: 'morango', qty: 180 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'almoco', name: 'Almoço Mini-Cut (Volume Máx)', time: '12:30',
+        options: [
+          {
+            label: 'A • Frango + Batata Inglesa',
+            items: [
+              { foodId: 'salada_verde', qty: 200 },
+              { foodId: 'azeite', qty: 5 },
+              { foodId: 'frango_peito', qty: 170 },
+              { foodId: 'batata_inglesa', qty: 160 },
+              { foodId: 'brocolis_legumes', qty: 150 },
+              { foodId: 'abacaxi', qty: 100 }
+            ]
+          },
+          {
+            label: 'B • Tilápia + Abóbora',
+            items: [
+              { foodId: 'salada_verde', qty: 200 },
+              { foodId: 'azeite', qty: 5 },
+              { foodId: 'tilapia', qty: 200 },
+              { foodId: 'abobora_cabotia', qty: 240 },
+              { foodId: 'brocolis_legumes', qty: 150 },
+              { foodId: 'kiwi', qty: 90 }
+            ]
+          },
+          {
+            label: 'C • Patinho + Feijão',
+            items: [
+              { foodId: 'salada_verde', qty: 200 },
+              { foodId: 'patinho', qty: 160 },
+              { foodId: 'arroz_integral', qty: 70 },
+              { foodId: 'feijao', qty: 60 },
+              { foodId: 'espinafre_couve', qty: 140 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'lanche', name: 'Pré-Treino Limpo', time: '16:30',
+        options: [
+          {
+            label: 'A • Whey + Banana Pequena',
+            items: [
+              { foodId: 'whey_iso', qty: 35 },
+              { foodId: 'banana', qty: 60 },
+              { foodId: 'chia_linhaca', qty: 5 }
+            ]
+          },
+          {
+            label: 'B • Frango + Pão Integral',
+            items: [
+              { foodId: 'frango_peito', qty: 100 },
+              { foodId: 'pao_integral', qty: 25 },
+              { foodId: 'salada_verde', qty: 80 }
+            ]
+          },
+          {
+            label: 'C • Cottage + Morango',
+            items: [
+              { foodId: 'cottage_zl', qty: 100 },
+              { foodId: 'whey_iso', qty: 20 },
+              { foodId: 'morango', qty: 150 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'jantar', name: 'Jantar Anti-Catabólico', time: '20:00',
+        options: [
+          {
+            label: 'A • Tilápia/Frango + Cabotiá',
+            items: [
+              { foodId: 'tilapia', qty: 190 },
+              { foodId: 'azeite', qty: 6 },
+              { foodId: 'abobora_cabotia', qty: 200 },
+              { foodId: 'brocolis_legumes', qty: 180 }
+            ]
+          },
+          {
+            label: 'B • Sardinha Ômega-3 + Salada',
+            items: [
+              { foodId: 'sardinha', qty: 150 },
+              { foodId: 'batata_inglesa', qty: 140 },
+              { foodId: 'salada_verde', qty: 200 }
+            ]
+          },
+          {
+            label: 'C • Omeletão de Claras',
+            items: [
+              { foodId: 'ovo_inteiro', qty: 50 },
+              { foodId: 'clara_ovo', qty: 240 },
+              { foodId: 'espinafre_couve', qty: 120 },
+              { foodId: 'batata_inglesa', qty: 140 },
+              { foodId: 'azeite', qty: 4 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'ceia', name: 'Ceia Zero Fome', time: '22:00',
+        options: [
+          {
+            label: 'A • Cottage + Chá',
+            items: [
+              { foodId: 'cha_calmante', qty: 250 },
+              { foodId: 'cottage_zl', qty: 80 }
+            ]
+          },
+          {
+            label: 'B • Whey + Água + Chá',
+            items: [
+              { foodId: 'cha_calmante', qty: 250 },
+              { foodId: 'whey_iso', qty: 20 }
+            ]
+          },
+          {
+            label: 'C • Iogurte ZL + Morango',
+            items: [
+              { foodId: 'cha_calmante', qty: 250 },
+              { foodId: 'iogurte_zl', qty: 100 },
+              { foodId: 'morango', qty: 100 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
   sustainable: {
     id: 'sustainable',
     name: 'Sustentável',
+    shortLabel: '🌿 Sustentável 2.150',
     badge: '2.150 kcal • 0,5–0,7 kg/sem',
+    desc: 'Base Mediterrânea hiperproteica com perda constante de gordura, máxima saciedade (FTO) e zero efeito sanfona.',
     accent: '#10b981',
     targets: { kcal: 2150, p: 168, c: 220, g: 65, waterMl: 3800, steps: 9000 },
     meals: [
@@ -227,7 +398,9 @@ window.DIET_PLANS = {
   cutting: {
     id: 'cutting',
     name: 'Cutting Agressivo',
+    shortLabel: '🔥 Cutting 1.800',
     badge: '1.800 kcal • ~1 kg/sem',
+    desc: 'Déficit combinado (~1.100 kcal/dia com cardio Zona 2 + 11k passos). Blocos de 6–8 semanas preservando massa magra.',
     accent: '#f59e0b',
     targets: { kcal: 1800, p: 178, c: 168, g: 46, waterMl: 4200, steps: 11000 },
     meals: [
@@ -395,6 +568,198 @@ window.DIET_PLANS = {
             items: [
               { foodId: 'bebida_vegetal', qty: 200 },
               { foodId: 'whey_iso', qty: 15 }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  maintenance: {
+    id: 'maintenance',
+    name: 'Manutenção / Recomp',
+    shortLabel: '🛡️ Manutenção 2.450',
+    badge: '2.450 kcal • Diet Break & Força',
+    desc: 'Ideal para Diet Break obrigatório pós-cutting (10–14 dias p/ gene PPARG) ou recomposição corporal com foco em hipertrofia (PPARD/CNTF).',
+    accent: '#3b82f6',
+    targets: { kcal: 2450, p: 172, c: 278, g: 72, waterMl: 3600, steps: 8500 },
+    meals: [
+      {
+        id: 'cafe', name: 'Café da Manhã Completo', time: '07:30',
+        options: [
+          {
+            label: 'A • Mediterrâneo Reforçado',
+            items: [
+              { foodId: 'ovo_inteiro', qty: 150 },
+              { foodId: 'espinafre_couve', qty: 30 },
+              { foodId: 'azeite', qty: 4 },
+              { foodId: 'pao_integral', qty: 75 },
+              { foodId: 'iogurte_zl', qty: 170 },
+              { foodId: 'aveia', qty: 25 },
+              { foodId: 'kiwi', qty: 90 }
+            ]
+          },
+          {
+            label: 'B • Crepioca + Banana/Aveia',
+            items: [
+              { foodId: 'ovo_inteiro', qty: 150 },
+              { foodId: 'tapioca', qty: 50 },
+              { foodId: 'minas_zl', qty: 45 },
+              { foodId: 'banana', qty: 70 },
+              { foodId: 'aveia', qty: 25 },
+              { foodId: 'chia_linhaca', qty: 5 }
+            ]
+          },
+          {
+            label: 'C • Mingau Anabólico',
+            items: [
+              { foodId: 'aveia', qty: 60 },
+              { foodId: 'leite_zl', qty: 250 },
+              { foodId: 'whey_iso', qty: 30 },
+              { foodId: 'pasta_amendoim', qty: 15 },
+              { foodId: 'banana', qty: 70 },
+              { foodId: 'morango', qty: 100 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'almoco', name: 'Almoço Mediterrâneo', time: '12:30',
+        options: [
+          {
+            label: 'A • Frango + Arroz/Feijão',
+            items: [
+              { foodId: 'salada_verde', qty: 150 },
+              { foodId: 'azeite', qty: 12 },
+              { foodId: 'frango_peito', qty: 150 },
+              { foodId: 'arroz_integral', qty: 180 },
+              { foodId: 'feijao', qty: 120 },
+              { foodId: 'brocolis_legumes', qty: 100 },
+              { foodId: 'laranja', qty: 140 }
+            ]
+          },
+          {
+            label: 'B • Salmão + Batata-Doce',
+            items: [
+              { foodId: 'salada_verde', qty: 150 },
+              { foodId: 'azeite', qty: 6 },
+              { foodId: 'salmao', qty: 160 },
+              { foodId: 'batata_doce', qty: 220 },
+              { foodId: 'grao_de_bico', qty: 110 },
+              { foodId: 'brocolis_legumes', qty: 100 },
+              { foodId: 'kiwi', qty: 90 }
+            ]
+          },
+          {
+            label: 'C • Patinho + Mandioca',
+            items: [
+              { foodId: 'salada_verde', qty: 150 },
+              { foodId: 'azeite', qty: 10 },
+              { foodId: 'patinho', qty: 150 },
+              { foodId: 'mandioca', qty: 160 },
+              { foodId: 'feijao', qty: 120 },
+              { foodId: 'espinafre_couve', qty: 100 },
+              { foodId: 'goiaba', qty: 110 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'lanche', name: 'Lanche / Pré-Treino Forte', time: '16:30',
+        options: [
+          {
+            label: 'A • Shake + Aveia + Amendoim',
+            items: [
+              { foodId: 'whey_iso', qty: 30 },
+              { foodId: 'banana', qty: 90 },
+              { foodId: 'aveia', qty: 35 },
+              { foodId: 'pasta_amendoim', qty: 10 },
+              { foodId: 'chia_linhaca', qty: 5 }
+            ]
+          },
+          {
+            label: 'B • Sanduíche Completo',
+            items: [
+              { foodId: 'pao_integral', qty: 75 },
+              { foodId: 'frango_peito', qty: 90 },
+              { foodId: 'requeijao_zl', qty: 25 },
+              { foodId: 'maca_pera', qty: 140 }
+            ]
+          },
+          {
+            label: 'C • Bowl Iogurte + Granola',
+            items: [
+              { foodId: 'iogurte_zl', qty: 170 },
+              { foodId: 'whey_iso', qty: 20 },
+              { foodId: 'granola_zero', qty: 35 },
+              { foodId: 'morango', qty: 120 },
+              { foodId: 'semente_abobora', qty: 15 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'jantar', name: 'Jantar Pós-Treino', time: '20:00',
+        options: [
+          {
+            label: 'A • Prato Quente Completo',
+            items: [
+              { foodId: 'tilapia', qty: 160 },
+              { foodId: 'azeite', qty: 12 },
+              { foodId: 'arroz_integral', qty: 150 },
+              { foodId: 'batata_doce', qty: 120 },
+              { foodId: 'brocolis_legumes', qty: 140 }
+            ]
+          },
+          {
+            label: 'B • Omelete + Abacate + Pão',
+            items: [
+              { foodId: 'ovo_inteiro', qty: 150 },
+              { foodId: 'clara_ovo', qty: 90 },
+              { foodId: 'minas_zl', qty: 40 },
+              { foodId: 'pao_integral', qty: 75 },
+              { foodId: 'abacate', qty: 60 },
+              { foodId: 'salada_verde', qty: 120 }
+            ]
+          },
+          {
+            label: 'C • Macarrão Integral + Frango',
+            items: [
+              { foodId: 'frango_peito', qty: 150 },
+              { foodId: 'macarrao_int', qty: 180 },
+              { foodId: 'azeite', qty: 12 },
+              { foodId: 'brocolis_legumes', qty: 140 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'ceia', name: 'Ceia / Recuperação', time: '22:00',
+        options: [
+          {
+            label: 'A • Iogurte + Frutas + Castanhas',
+            items: [
+              { foodId: 'cha_calmante', qty: 200 },
+              { foodId: 'iogurte_zl', qty: 170 },
+              { foodId: 'morango', qty: 120 },
+              { foodId: 'amendoas_nozes', qty: 15 }
+            ]
+          },
+          {
+            label: 'B • Maçã + Whey + Amendoim',
+            items: [
+              { foodId: 'cha_calmante', qty: 200 },
+              { foodId: 'maca_pera', qty: 120 },
+              { foodId: 'whey_iso', qty: 15 },
+              { foodId: 'pasta_amendoim', qty: 10 }
+            ]
+          },
+          {
+            label: 'C • Chocolate 70% + Iogurte',
+            items: [
+              { foodId: 'cha_calmante', qty: 200 },
+              { foodId: 'iogurte_zl', qty: 170 },
+              { foodId: 'chocolate_70', qty: 15 }
             ]
           }
         ]
