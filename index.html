@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1117">
+  <meta name="theme-color" content="#131c18">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>NutriGuide — Guia Interativo de Dieta</title>
   <link rel="manifest" href="manifest.json">
@@ -11,14 +11,21 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
   <header class="app-header">
     <div class="brand">
       <img src="assets/icon-192.png" alt="NutriGuide">
       <span class="brand-name">NutriGuide</span>
     </div>
     <div class="header-right">
-      <button id="plan-pill-btn" class="plan-pill" onclick="NutriApp.togglePlan()" title="Escolher modo de dieta (4 planos)">🌿 Sustentável 2.150 ▾</button>
-      <button id="theme-toggle-btn" class="theme-btn" onclick="NutriApp.toggleTheme()" aria-label="Alternar tema">☀️</button>
+      <button id="plan-pill-btn" class="plan-pill" onclick="NutriApp.togglePlan()" title="Escolher modo de dieta">Sustentável 2.150</button>
+      <button class="icon-circle-btn" onclick="NutriApp.openRemindersModal()" aria-label="Lembretes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+      <button id="theme-toggle-btn" class="icon-circle-btn" onclick="NutriApp.toggleTheme()" aria-label="Alternar tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
     </div>
   </header>
 
@@ -31,20 +38,28 @@
 
   <nav class="bottom-nav" aria-label="Navegação principal">
     <button class="nav-btn active" data-tab="today" onclick="NutriApp.setTab('today')">
-      <span class="nav-ico">🥗</span>
+      <span class="nav-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1V9.5z"/></svg>
+      </span>
       <span>Hoje</span>
     </button>
     <button class="nav-btn" data-tab="marmitas" onclick="NutriApp.setTab('marmitas')">
-      <span class="nav-ico">🍱</span>
+      <span class="nav-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 12h18M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+      </span>
       <span>Marmitas</span>
     </button>
     <button class="nav-btn" data-tab="subs" onclick="NutriApp.setTab('subs')">
-      <span class="nav-ico">⇄</span>
+      <span class="nav-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
+      </span>
       <span>Trocas</span>
     </button>
     <button class="nav-btn" data-tab="body" onclick="NutriApp.setTab('body')">
-      <span class="nav-ico">⚖️</span>
-      <span>Corpo &amp; DNA</span>
+      <span class="nav-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </span>
+      <span>Corpo</span>
     </button>
   </nav>
 

@@ -2,8 +2,26 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.1.0';
+  const APP_VERSION = '3.2.0';
   let uidCounter = 1;
+
+  const SVG = {
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+    utensils: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    scale: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 7h18M5 7l-2 6a4 4 0 0 0 8 0L9 7M15 7l-2 6a4 4 0 0 0 8 0l-2-6"/></svg>',
+    pill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>',
+    flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+    activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+    weight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 8v4l2.5 1.5"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>'
+  };
 
   function makeUid(prefix) {
     uidCounter += 1;
@@ -389,9 +407,9 @@
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#16231c' : '#f4f6f8');
+    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#131c18' : '#edf2ef');
     const btn = document.getElementById('theme-toggle-btn');
-    if (btn) btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    if (btn) btn.innerHTML = state.theme === 'dark' ? SVG.sun : SVG.moon;
   }
 
   function renderAll() {
@@ -558,23 +576,29 @@
 
     container.innerHTML = `
       <div class="date-strip">
-        <button class="mini-btn" onclick="NutriApp.shiftDate(-1)">‹</button>
+        <button class="mini-btn" onclick="NutriApp.shiftDate(-1)" aria-label="Dia anterior">‹</button>
         <div class="date-label">${formatDateBR(state.selectedDate)}</div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button class="opt-pill" onclick="NutriApp.copyYesterdayToToday()" title="Copiar refeições e porções de ontem">📋 Ontem</button>
-          <button class="mini-btn" onclick="NutriApp.shiftDate(1)">›</button>
+          <button class="opt-pill icon-inline" onclick="NutriApp.copyYesterdayToToday()" title="Copiar refeições de ontem">${SVG.copy}<span>Ontem</span></button>
+          <button class="mini-btn" onclick="NutriApp.shiftDate(1)" aria-label="Próximo dia">›</button>
         </div>
       </div>
 
       ${dietBreakBanner}
 
-      <section class="card summary-card">
-        <div class="sh-card-label">Refeição</div>
+      <section class="card card-hero-meal">
+        <div class="section-head" style="margin-bottom:8px;">
+          <div class="card-title-ico">
+            <span class="ico-badge green">${SVG.flame}</span>
+            <span class="sh-card-label" style="margin:0;">Refeição</span>
+          </div>
+          <button class="text-btn icon-inline" onclick="NutriApp.openExtraModal()">${SVG.plus}<span>Extra</span></button>
+        </div>
         <div class="summary-top">
           <div class="sh-hero-kcal">
             <div class="sh-big-num ${remKcal < -80 ? 'over' : ''}">${consumed.kcal.toLocaleString('pt-BR')}</div>
             <div class="sh-big-sub">${targets.kcal.toLocaleString('pt-BR')} kcal</div>
-            <div class="sh-rem-pill">${remKcal >= 0 ? `Faltam ${remKcal} kcal` : `+${Math.abs(remKcal)} kcal acima`}</div>
+            <div class="sh-rem-pill">${remKcal >= 0 ? `Restam ${remKcal}` : `+${Math.abs(remKcal)} acima`}</div>
           </div>
           <div class="macro-bars">
             <div class="macro-row">
@@ -592,7 +616,6 @@
           </div>
         </div>
 
-        <!-- Rastreador de Micronutrientes -->
         <div class="micro-strip">
           <div class="micro-pill"><span>Fibras</span><strong>${consumed.fib}/35g</strong><div class="mini-bar"><div style="width:${fibPct}%"></div></div></div>
           <div class="micro-pill"><span>Vit C</span><strong>${consumed.vitC}/150mg</strong><div class="mini-bar"><div style="width:${vitCPct}%"></div></div></div>
@@ -605,42 +628,64 @@
             <input type="checkbox" ${state.autoRebalance ? 'checked' : ''} onchange="NutriApp.toggleAutoRebalance(this.checked)">
             <span>Auto-ajustar</span>
           </label>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
             ${targets.bonusKcal > 0 ? `<span class="chip chip-green">+${targets.bonusKcal} ativo</span>` : ''}
             ${targets.tmbDelta !== 0 ? `<span class="chip chip-amber">TMB ${targets.tmbDelta > 0 ? '+' : ''}${targets.tmbDelta}</span>` : ''}
-            <button class="opt-pill" onclick="NutriApp.openWeeklyBankModal()">${wbLabel}</button>
-            <button class="text-btn" onclick="NutriApp.openRestaurantModal()">🍽️ Comi Fora</button>
-            <button class="text-btn" onclick="NutriApp.openExtraModal()">+ Extra</button>
+            <button class="opt-pill" onclick="NutriApp.openWeeklyBankModal()">${wbLabel.replace('📅 ', '')}</button>
           </div>
         </div>
 
-        ${rebalanceMsg ? `<div class="rebalance-banner ${rebalanceMsg.type}">⚡ ${rebalanceMsg.text}</div>` : ''}
+        ${rebalanceMsg ? `<div class="rebalance-banner ${rebalanceMsg.type}">${rebalanceMsg.text}</div>` : ''}
       </section>
 
-      <section class="card water-card">
-        <div class="water-head">
-          <span class="sh-card-label" style="margin:0;">Água</span>
-          <button class="opt-pill" onclick="NutriApp.openRemindersModal()" title="Lembretes nativos">🔔 Alertas</button>
-        </div>
-        <div class="sh-water-hero">
-          <div class="sh-big-num">${day.waterMl.toLocaleString('pt-BR')}</div>
-          <div class="sh-big-sub">${targets.waterMl.toLocaleString('pt-BR')} ml</div>
-        </div>
-        <div class="bar" style="margin:8px 0 12px;"><div class="bar-fill water" style="width:${waterPct}%"></div></div>
-        <div class="water-btns">
-          <button class="chip-btn sh-pill-btn" onclick="NutriApp.addWater(250)">+ 250 ml</button>
-          <button class="chip-btn sh-pill-btn" onclick="NutriApp.addWater(500)">+ 500 ml</button>
-          <button class="chip-btn sh-pill-btn ghost" onclick="NutriApp.addWater(-250)">− 250 ml</button>
-        </div>
-      </section>
+      <!-- Bento 2-Colunas Flutuante (Estilo Samsung Health) -->
+      <div class="bento-grid">
+        <section class="card card-water-tint bento-tile">
+          <div class="card-title-ico" style="margin-bottom:6px;">
+            <span class="ico-badge blue">${SVG.drop}</span>
+            <span class="sh-card-label" style="margin:0;">Água</span>
+          </div>
+          <div class="sh-big-num bento-num">${(day.waterMl / 1000).toFixed(2).replace('.', ',')} <span class="bento-unit">L</span></div>
+          <div class="sh-big-sub">Meta ${(targets.waterMl / 1000).toFixed(1).replace('.', ',')} L</div>
+          <div class="bar" style="margin:10px 0;"><div class="bar-fill water" style="width:${waterPct}%"></div></div>
+          <div class="bento-water-btns">
+            <button class="sh-pill-btn compact" onclick="NutriApp.addWater(250)">+250</button>
+            <button class="sh-pill-btn compact" onclick="NutriApp.addWater(500)">+500</button>
+            <button class="sh-pill-btn compact ghost" onclick="NutriApp.addWater(-250)">−</button>
+          </div>
+        </section>
 
-      <section class="card supp-card">
-        <div class="section-head" style="margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:8px;">
+        <section class="card card-quick-tint bento-tile">
+          <div class="sh-card-label" style="margin-bottom:10px;">Atalhos</div>
+          <div class="quick-orb-grid">
+            <button class="quick-orb" onclick="NutriApp.openRestaurantModal()">
+              <span class="orb-circle coral">${SVG.utensils}</span>
+              <span>Fora</span>
+            </button>
+            <button class="quick-orb" onclick="NutriApp.openWeeklyBankModal()">
+              <span class="orb-circle indigo">${SVG.calendar}</span>
+              <span>Semana</span>
+            </button>
+            <button class="quick-orb" onclick="NutriApp.openShoppingListModal()">
+              <span class="orb-circle emerald">${SVG.cart}</span>
+              <span>Compras</span>
+            </button>
+            <button class="quick-orb" onclick="NutriApp.openCookingConverterModal()">
+              <span class="orb-circle violet">${SVG.scale}</span>
+              <span>Cru/Coz.</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card card-supp-tint supp-card">
+        <div class="section-head" style="margin-bottom:10px;">
+          <div class="card-title-ico">
+            <span class="ico-badge violet">${SVG.pill}</span>
             <span class="sh-card-label" style="margin:0;">Suplementos</span>
-            ${suppStreak > 0 ? `<span class="chip chip-green">🔥 ${suppStreak}d</span>` : ''}
+            ${suppStreak > 0 ? `<span class="chip chip-green">${suppStreak}d</span>` : ''}
           </div>
-          <button class="text-btn" onclick="NutriApp.openSupplementsModal()">✎ Editar</button>
+          <button class="text-btn" onclick="NutriApp.openSupplementsModal()">Editar</button>
         </div>
         <div class="supp-grid">${suppPills || '<span class="muted-sm">Nenhum suplemento. Toque em Editar para adicionar.</span>'}</div>
       </section>
@@ -649,8 +694,6 @@
       ${extrasHtml}
 
       <div class="bottom-actions">
-        <button class="btn-outline sm" onclick="NutriApp.openShoppingListModal()">🛒 Compras</button>
-        <button class="btn-outline sm" onclick="NutriApp.openCookingConverterModal()">⚖️ Cru↔Cozido</button>
         <button class="btn-outline sm" onclick="NutriApp.resetDay()">↻ Resetar dia</button>
       </div>
     `;
@@ -853,16 +896,15 @@
     container.innerHTML = `
       <div class="page-head">
         <div>
-          <h2>⚖️ Corpo, Fitdays &amp; DNA</h2>
-          <p class="muted-sm">Bioimpedância Health Connect + tendência 7d + Diet Break PPARG.</p>
+          <h2>Corpo</h2>
+          <p class="muted-sm">Bioimpedância Fitdays, tendência 7d e perfil genético.</p>
         </div>
-        <button class="btn-outline sm" onclick="NutriApp.openRemindersModal()">🔔 Alertas</button>
       </div>
 
-      <section class="card hc-card">
+      <section class="card card-hc-tint hc-card">
         <div class="hc-top">
           <div>
-            <strong>Health Connect &amp; Balança Fitdays</strong>
+            <strong>Health Connect &amp; Fitdays</strong>
             <div class="muted-sm">
               ${hs.lastSync ? `Última sync: ${new Date(hs.lastSync).toLocaleString('pt-BR')}` : (nativeHC ? 'Pronto para conectar ao Health Connect' : 'Modo Web/PWA • Instale o APK para sync automático')}
             </div>
@@ -870,42 +912,39 @@
           <span class="chip ${hs.connected ? 'chip-green' : ''}">${hs.connected ? 'Conectado' : (nativeHC ? 'Nativo' : 'Web')}</span>
         </div>
         <div class="hc-btns">
-          <button class="btn-primary sm" onclick="NutriApp.syncHealthConnect()">↻ Sincronizar Health Connect</button>
+          <button class="btn-primary sm" onclick="NutriApp.syncHealthConnect()">↻ Sincronizar</button>
           <button class="btn-outline sm" onclick="NutriApp.openFitdaysModal()">+ Registrar Fitdays</button>
         </div>
         <label class="switch-row" style="margin-top:10px;">
           <input type="checkbox" ${state.useActiveBonus ? 'checked' : ''} onchange="NutriApp.toggleActiveBonus(this.checked)">
-          <span>Somar bônus de calorias ativas (Health Connect) na meta do dia</span>
+          <span>Somar calorias ativas (Health Connect) na meta do dia</span>
         </label>
         <label class="switch-row" style="margin-top:8px;">
           <input type="checkbox" ${state.dynamicTmbAdjust ? 'checked' : ''} onchange="NutriApp.toggleDynamicTmb(this.checked)">
-          <span>Ajuste Dinâmico de TMB conforme peso do Fitdays cai</span>
+          <span>Ajuste dinâmico de TMB conforme peso do Fitdays cai</span>
         </label>
-        <div class="hc-tip">
-          💡 <strong>Fitdays:</strong> No app <em>Fitdays</em>, vá em <strong>Conta → Configurações → Health Connect</strong> e ative a sincronização.
-        </div>
       </section>
 
       <section class="card sh-comp-card">
-        <div class="section-head" style="margin-bottom:10px;">
+        <div class="section-head" style="margin-bottom:12px;">
           <span class="sh-card-label" style="margin:0;">Composição corporal</span>
           <span class="muted-sm">TMB ${latest.bmrKcal} • IMC ${latest.bmi}</span>
         </div>
         <div class="sh-comp-row">
-          <div class="sh-comp-left"><span class="sh-dot orange">⚖️</span><strong>${String(latest.weightKg).replace('.', ',')}</strong><span class="muted-sm">kg</span></div>
+          <div class="sh-comp-left"><span class="ico-badge coral">${SVG.weight}</span><strong>${String(latest.weightKg).replace('.', ',')}</strong><span class="muted-sm">kg</span></div>
           <div class="sh-seg-bar"><div class="sh-seg-fill" style="width:${Math.min(100, Math.round((latest.weightKg / 120) * 100))}%"></div></div>
         </div>
         <div class="sh-comp-row">
-          <div class="sh-comp-left"><span class="sh-dot green">💪</span><strong>${String(latest.muscleMassKg).replace('.', ',')}</strong><span class="muted-sm">kg</span></div>
+          <div class="sh-comp-left"><span class="ico-badge green">${SVG.activity}</span><strong>${String(latest.muscleMassKg).replace('.', ',')}</strong><span class="muted-sm">kg</span></div>
           <div class="sh-seg-bar"><div class="sh-seg-fill green" style="width:${Math.min(100, Math.round((latest.muscleMassKg / 80) * 100))}%"></div></div>
         </div>
         <div class="sh-comp-row">
-          <div class="sh-comp-left"><span class="sh-dot amber">🔥</span><strong>${String(latest.bodyFatPct).replace('.', ',')}</strong><span class="muted-sm">%</span></div>
+          <div class="sh-comp-left"><span class="ico-badge amber">${SVG.flame}</span><strong>${String(latest.bodyFatPct).replace('.', ',')}</strong><span class="muted-sm">%</span></div>
           <div class="sh-seg-bar"><div class="sh-seg-fill" style="width:${Math.min(100, Math.round((latest.bodyFatPct / 45) * 100))}%"></div></div>
         </div>
         <div class="sh-comp-meta">
-          <span>Água: <strong>${latest.waterPct}%</strong> (alvo &gt;55%)</span>
-          <span>Visceral: <strong>${latest.visceralFat}</strong> (alvo &lt;8)</span>
+          <span>Água: <strong>${latest.waterPct}%</strong> (&gt;55%)</span>
+          <span>Visceral: <strong>${latest.visceralFat}</strong> (&lt;8)</span>
           <span>Magra: <strong>${latest.leanMassKg} kg</strong></span>
         </div>
       </section>
