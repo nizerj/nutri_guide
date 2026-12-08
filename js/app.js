@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.5.2';
+  const APP_VERSION = '3.5.3';
   let uidCounter = 1;
 
   const SVG = {
@@ -534,6 +534,7 @@
               <button class="mini-btn" onclick="NutriApp.stepQty('${meal.id}', '${it.uid}', -1)" title="Diminuir">−</button>
               <button class="mini-btn" onclick="NutriApp.stepQty('${meal.id}', '${it.uid}', 1)" title="Aumentar">+</button>
               <button class="mini-btn swap" onclick="NutriApp.openSwapModal('${meal.id}', '${it.uid}')" title="Trocar ingrediente (TBCA)">⇄</button>
+              <button class="mini-btn del" onclick="NutriApp.removeMealItem('${meal.id}', '${it.uid}')" title="Remover alimento">✕</button>
             </div>
           </div>
         `;
@@ -1177,9 +1178,12 @@
 
     if (openFresh) {
       const html = `
-        <p class="muted-sm" style="margin-bottom:8px;">
-          Trocando <strong>${escapeHtml(curFood.name)} (${item.qty}${curFood.unit})</strong>:
-        </p>
+        <div class="section-head" style="margin-bottom:8px;gap:8px;">
+          <p class="muted-sm" style="margin:0;">
+            Trocando <strong>${escapeHtml(curFood.name)} (${item.qty}${curFood.unit})</strong>
+          </p>
+          <button class="btn-outline sm danger" onclick="NutriApp.removeMealItem('${ctx.mealId}', '${ctx.itemUid}')">Remover</button>
+        </div>
         <input id="swap-search-input" type="search" class="search-input" placeholder="Buscar qualquer alimento na TBCA..." value="${escapeHtml(ctx.query)}" oninput="NutriApp.updateSwapSearch(this.value)">
         <div class="opt-row" style="margin-bottom:8px;">
           <button id="swap-fm-all" class="opt-pill ${ctx.filterMode === 'all' ? 'active' : ''}" onclick="NutriApp.setSwapFilterMode('all')">Todos</button>
@@ -2149,6 +2153,19 @@
       item.userEdited = true;
       saveState();
       renderToday();
+    },
+    removeMealItem(mealId, uid) {
+      const day = getCurrentDay();
+      const meal = day.meals.find((m) => m.id === mealId);
+      if (!meal) return;
+      const item = meal.items.find((i) => i.uid === uid);
+      if (!item) return;
+      const f = window.FOODS[item.foodId];
+      meal.items = meal.items.filter((i) => i.uid !== uid);
+      saveState();
+      closeModal();
+      renderToday();
+      showToast(`Removido: ${f ? f.name : 'alimento'}`);
     },
     selectMealOption(mealId, optIdx) {
       const day = getCurrentDay();
