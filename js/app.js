@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.4.0';
+  const APP_VERSION = '3.5.0';
   let uidCounter = 1;
 
   const SVG = {
@@ -29,7 +29,10 @@
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 12h18M9 7V5a3 3 0 0 1 6 0v2"/></svg>',
     dna: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M2 9c6.667 6 13.333 0 20 6"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    barcode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14"/></svg>',
+    timer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></svg>',
+    sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>'
   };
 
   function makeUid(prefix) {
@@ -115,6 +118,15 @@
     if (!Array.isArray(state.supplements)) state.supplements = clone(window.NutriFeatures.DEFAULT_SUPPLEMENTS);
     if (!state.reminders) state.reminders = clone(window.NutriFeatures.DEFAULT_REMINDERS);
     if (!state.shoppingChecked) state.shoppingChecked = {};
+    if (!state.customFoods) state.customFoods = {};
+    if (typeof state.fastingGoalHours === 'undefined') state.fastingGoalHours = 16;
+    // Hidrata produtos escaneados do Open Food Facts na base local
+    Object.values(state.customFoods).forEach((cf) => {
+      if (cf && cf.id && !window.FOODS[cf.id]) {
+        window.FOODS[cf.id] = cf;
+        window.FOOD_SEARCH_INDEX.unshift(cf);
+      }
+    });
     if (!state.days) state.days = {};
     if (!state.marmitas) state.marmitas = clone(window.DEFAULT_MARMITAS);
     if (!state.selectedDate) state.selectedDate = todayKey();
@@ -142,8 +154,21 @@
     convFoodId: 'frango_peito',
     convQty: 150,
     convDir: 'cookedToRaw',
+    scanMealId: 'almoco',
+    scanProduct: null,
+    scanStream: null,
+    scanRaf: null,
+    timerInterval: null,
     toastTimer: null
   };
+
+  function stopBarcodeCamera() {
+    if (ui.scanRaf) { cancelAnimationFrame(ui.scanRaf); ui.scanRaf = null; }
+    if (ui.scanStream) {
+      try { ui.scanStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      ui.scanStream = null;
+    }
+  }
 
   function recordRecentFood(foodId) {
     if (!foodId || !window.FOODS[foodId]) return;
@@ -587,6 +612,16 @@
       `;
     }).join('');
 
+    const score = window.NutriFeatures.computeNutriScore(view, day, state);
+    const scoreArcLen = 157; // semi-circle r=50 -> pi*50 = 157
+    const scoreDashOffset = Math.round(scoreArcLen - (scoreArcLen * score.total) / 100);
+    const activeTimerLeft = (state.kitchenTimer && state.kitchenTimer.endTime > Date.now())
+      ? Math.ceil((state.kitchenTimer.endTime - Date.now()) / 1000)
+      : 0;
+    const timerBadgeTxt = activeTimerLeft > 0
+      ? `${String(Math.floor(activeTimerLeft / 60)).padStart(2, '0')}:${String(activeTimerLeft % 60).padStart(2, '0')}`
+      : 'Timer';
+
     container.innerHTML = `
       <div class="date-strip">
         <button class="mini-btn" onclick="NutriApp.shiftDate(-1)" aria-label="Dia anterior">‹</button>
@@ -599,13 +634,39 @@
 
       ${dietBreakBanner}
 
+      <!-- #1 NutriScore Diário (estilo Pontuação Energia Samsung Health) -->
+      <section class="card card-score-tint score-card" onclick="NutriApp.openNutriScoreModal()" style="cursor:pointer;">
+        <div class="score-left">
+          <div class="card-title-ico" style="margin-bottom:4px;">
+            <span class="ico-badge blue">${SVG.zap}</span>
+            <span class="sh-card-label" style="margin:0;">Pontuação do Dia</span>
+          </div>
+          <div class="score-status-row">
+            <strong class="score-status-lbl">${score.status}</strong>
+            <span class="chip chip-${score.color === 'green' ? 'green' : (score.color === 'amber' ? 'amber' : '')}">${score.total}/100</span>
+          </div>
+          <p class="score-tip">${escapeHtml(score.nextTip)}</p>
+        </div>
+        <div class="score-gauge">
+          <svg viewBox="0 0 120 70" class="score-svg">
+            <path d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="10" stroke-linecap="round"/>
+            <path d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="${scoreArcLen}" stroke-dashoffset="${scoreDashOffset}"/>
+            <text x="60" y="56" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)">${score.total}</text>
+          </svg>
+        </div>
+      </section>
+
       <section class="card card-hero-meal">
         <div class="section-head" style="margin-bottom:8px;">
           <div class="card-title-ico">
             <span class="ico-badge green">${SVG.flame}</span>
             <span class="sh-card-label" style="margin:0;">Refeição</span>
           </div>
-          <button class="text-btn icon-inline" onclick="NutriApp.openExtraModal()">${SVG.plus}<span>Extra</span></button>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <button class="text-btn icon-inline" onclick="NutriApp.openWhatToEatModal()">${SVG.sparkles}<span>O que comer?</span></button>
+            <button class="text-btn icon-inline" onclick="NutriApp.openExtraModal()">${SVG.plus}<span>Extra</span></button>
+          </div>
         </div>
         <div class="summary-top">
           <div class="sh-hero-kcal">
@@ -675,17 +736,17 @@
               <span class="orb-circle coral">${SVG.utensils}</span>
               <span>Fora</span>
             </button>
-            <button class="quick-orb" onclick="NutriApp.openWeeklyBankModal()">
-              <span class="orb-circle indigo">${SVG.calendar}</span>
-              <span>Semana</span>
-            </button>
             <button class="quick-orb" onclick="NutriApp.openShoppingListModal()">
               <span class="orb-circle emerald">${SVG.cart}</span>
               <span>Compras</span>
             </button>
-            <button class="quick-orb" onclick="NutriApp.openCookingConverterModal()">
-              <span class="orb-circle violet">${SVG.scale}</span>
-              <span>Cru/Coz.</span>
+            <button class="quick-orb" onclick="NutriApp.openBarcodeScannerModal('almoco')">
+              <span class="orb-circle indigo">${SVG.barcode}</span>
+              <span>Scanner</span>
+            </button>
+            <button class="quick-orb" onclick="NutriApp.openTimerFastingModal()">
+              <span class="orb-circle violet">${SVG.timer}</span>
+              <span id="orb-timer-lbl">${timerBadgeTxt}</span>
             </button>
           </div>
         </section>
@@ -1051,6 +1112,7 @@
   }
 
   function closeModal() {
+    stopBarcodeCamera();
     document.getElementById('modal-overlay').classList.remove('open');
   }
 
@@ -1170,6 +1232,7 @@
 
     if (openFresh) {
       const html = `
+        <button class="btn-outline full icon-inline" style="justify-content:center;margin-bottom:10px;" onclick="NutriApp.openBarcodeScannerModal('${ctx.mealId}')">${SVG.barcode}<span>Escanear Código de Barras (Open Food Facts)</span></button>
         <div class="calc-row" style="margin-bottom:8px;">
           <input id="addfood-search" type="search" class="search-input" style="margin:0;flex:1;" placeholder="Buscar na TBCA (ex: arroz, picanha, açaí)..." oninput="NutriApp.updateAddFoodSearch(this.value)">
           <div class="qty-input-wrap" style="width:92px;">
@@ -1661,6 +1724,267 @@
     openModal('Gerenciar Suplementos', html);
   }
 
+  // ==================== v3.5 MODAIS (NUTRISCORE, BARCODE OFF, O QUE COMER, TIMER/JEJUM) ====================
+
+  // #1 Detalhes do NutriScore Diário
+  function openNutriScoreModal() {
+    const view = computeDayView();
+    const score = window.NutriFeatures.computeNutriScore(view, view.day, state);
+    const rows = score.breakdown.map((b) => {
+      const pct = Math.round((b.pts / b.max) * 100);
+      return `
+        <div class="macro-row" style="margin-bottom:8px;">
+          <div class="macro-head"><span>${b.label}</span><strong>${b.pts} / ${b.max} pts</strong></div>
+          <div class="bar"><div class="bar-fill ${pct >= 80 ? 'c' : (pct >= 45 ? 'p' : 'g')}" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join('');
+    openModal(`Pontuação do Dia • ${score.total}/100`, `
+      <div class="form-stack">
+        <div class="conv-result-box" style="padding:12px;">
+          <div class="muted-sm">${score.status}</div>
+          <strong>${score.total} / 100</strong>
+          <div class="muted-sm">${escapeHtml(score.nextTip)}</div>
+        </div>
+        <div>${rows}</div>
+      </div>
+    `);
+  }
+
+  // #2 Leitor de Código de Barras (Open Food Facts)
+  function openBarcodeScannerModal(mealId) {
+    ui.scanMealId = mealId || 'almoco';
+    ui.scanProduct = null;
+    renderBarcodeModal();
+  }
+
+  function renderBarcodeModal() {
+    stopBarcodeCamera();
+    const day = getCurrentDay();
+    const mealOpts = day.meals.map((m) => `<option value="${m.id}" ${m.id === ui.scanMealId ? 'selected' : ''}>${m.time} • ${escapeHtml(m.name)}</option>`).join('');
+    const prod = ui.scanProduct;
+    const prodHtml = prod ? `
+      <div class="scan-result-card">
+        <div class="section-head" style="margin-bottom:4px;">
+          <strong>${escapeHtml(prod.food.name)}</strong>
+          ${prod.food.lactose ? '<span class="chip chip-red">Contém Lactose</span>' : '<span class="chip chip-green">Zero Lactose</span>'}
+        </div>
+        <div class="muted-sm" style="margin-bottom:8px;">
+          Por 100g: <strong>${prod.food.kcal} kcal</strong> • P ${prod.food.p}g • C ${prod.food.c}g • G ${prod.food.g}g • Fib ${prod.food.fib}g
+        </div>
+        <div class="calc-row" style="margin-bottom:8px;">
+          <select id="scan-meal-select" class="select-input" style="flex:1;" onchange="NutriApp.setScanMeal(this.value)">${mealOpts}</select>
+          <div class="qty-input-wrap" style="width:92px;">
+            <input id="scan-qty-input" type="number" class="num-input" value="100" min="5" step="5">
+            <span>g</span>
+          </div>
+        </div>
+        <button class="btn-primary full" onclick="NutriApp.confirmAddScannedFood()">Adicionar à Refeição</button>
+      </div>
+    ` : '';
+
+    const html = `
+      <div class="form-stack">
+        <p class="muted-sm">Escaneie o código de barras ou digite o EAN (ex: 7891000100103) para buscar macros e alerta de lactose no <strong>Open Food Facts</strong>.</p>
+        <div id="barcode-cam-box" class="barcode-cam-box" style="display:none;">
+          <video id="barcode-video" playsinline autoplay muted></video>
+          <div class="barcode-laser"></div>
+        </div>
+        <div class="hc-btns" style="margin-top:0;">
+          <button id="btn-start-cam" class="btn-primary sm icon-inline" onclick="NutriApp.startBarcodeCamera()">${SVG.barcode}<span>Abrir Câmera</span></button>
+          <button class="btn-outline sm" onclick="NutriApp.stopBarcodeCameraBtn()">Parar Câmera</button>
+        </div>
+        <div class="calc-row" style="gap:6px;">
+          <input id="barcode-manual-input" type="text" inputmode="numeric" class="text-input" style="flex:1;" placeholder="Digite o código de barras (EAN)...">
+          <button class="btn-primary sm" onclick="NutriApp.lookupManualBarcode()">Buscar</button>
+        </div>
+        <div id="barcode-status" class="muted-sm"></div>
+        ${prodHtml}
+      </div>
+    `;
+    openModal('Scanner Open Food Facts', html);
+  }
+
+  async function startBarcodeCamera() {
+    const camBox = document.getElementById('barcode-cam-box');
+    const video = document.getElementById('barcode-video');
+    const status = document.getElementById('barcode-status');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (status) status.textContent = 'Câmera indisponível neste navegador. Digite o código EAN abaixo.';
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      ui.scanStream = stream;
+      if (camBox) camBox.style.display = 'block';
+      if (video) {
+        video.srcObject = stream;
+        await video.play();
+      }
+      if (!('BarcodeDetector' in window)) {
+        if (status) status.textContent = 'Câmera ativa, mas leitor automático não suportado neste dispositivo — digite o EAN abaixo.';
+        return;
+      }
+      if (status) status.textContent = 'Aponte a câmera para o código de barras...';
+      const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+      const scanLoop = async () => {
+        if (!ui.scanStream || !video) return;
+        try {
+          const codes = await detector.detect(video);
+          if (codes && codes.length && codes[0].rawValue) {
+            stopBarcodeCamera();
+            if (camBox) camBox.style.display = 'none';
+            await lookupBarcodeValue(codes[0].rawValue);
+            return;
+          }
+        } catch (_) {}
+        ui.scanRaf = requestAnimationFrame(scanLoop);
+      };
+      ui.scanRaf = requestAnimationFrame(scanLoop);
+    } catch (e) {
+      if (status) status.textContent = 'Permissão de câmera negada ou indisponível. Digite o código EAN manualmente abaixo.';
+    }
+  }
+
+  async function lookupBarcodeValue(code) {
+    const status = document.getElementById('barcode-status');
+    if (status) status.textContent = `Consultando ${code} no Open Food Facts...`;
+    const res = await window.NutriFeatures.fetchOpenFoodFacts(code);
+    if (!res.ok) {
+      if (status) status.textContent = res.message;
+      showToast(res.message);
+      return;
+    }
+    ui.scanProduct = res;
+    renderBarcodeModal();
+    showToast(`Encontrado: ${res.food.name}`);
+  }
+
+  // #3 Assistente "O que comer agora?"
+  function openWhatToEatModal() {
+    const view = computeDayView();
+    const remK = Math.max(0, view.targets.kcal - view.consumed.kcal);
+    const remP = Math.max(0, view.targets.p - view.consumed.p);
+    const remC = Math.max(0, view.targets.c - view.consumed.c);
+    const remG = Math.max(0, view.targets.g - view.consumed.g);
+    const sugs = window.NutriFeatures.suggestMealsForRemaining(remK, remP, remC, remG, state.marmitas);
+    ui.lastSuggestions = sugs;
+
+    const day = getCurrentDay();
+    const nextMeal = day.meals.find((m) => !m.skipped && !m.items.every((i) => i.checked)) || day.meals[day.meals.length - 1];
+    const targetMealId = nextMeal ? nextMeal.id : 'jantar';
+
+    const cardsHtml = sugs.map((s) => `
+      <div class="plan-card-opt" style="gap:6px;">
+        <div class="plan-card-head">
+          <strong>${escapeHtml(s.title)}</strong>
+          <span class="plan-card-badge">${escapeHtml(s.badge)}</span>
+        </div>
+        <div class="plan-card-desc">${escapeHtml(s.desc)}</div>
+        <div class="plan-card-macros" style="margin-bottom:4px;">
+          <span>${s.kcal} kcal</span>
+          <span>P ${s.p}g</span>
+          <span>C ${s.c}g</span>
+          <span>G ${s.g}g</span>
+        </div>
+        <button class="btn-primary sm" onclick="NutriApp.applySuggestionToMeal('${s.id}', '${targetMealId}')">Aplicar em ${escapeHtml(nextMeal ? nextMeal.name : 'Jantar')}</button>
+      </div>
+    `).join('');
+
+    openModal('O que comer agora?', `
+      <div class="form-stack">
+        <div class="evo-grid">
+          <div class="evo-box"><span>Restam Hoje</span><strong>${remK} kcal</strong></div>
+          <div class="evo-box"><span>Macros Faltando</span><strong>P ${remP}g • C ${remC}g • G ${remG}g</strong></div>
+        </div>
+        <div class="plan-card-list">${cardsHtml}</div>
+      </div>
+    `);
+  }
+
+  // #4 Timer de Cozinha & Janela Alimentar (Jejum)
+  function startKitchenTicker() {
+    if (ui.timerInterval) clearInterval(ui.timerInterval);
+    ui.timerInterval = setInterval(() => {
+      const kt = state.kitchenTimer;
+      if (!kt || !kt.endTime) {
+        clearInterval(ui.timerInterval);
+        ui.timerInterval = null;
+        return;
+      }
+      const leftSec = Math.ceil((kt.endTime - Date.now()) / 1000);
+      const orbLbl = document.getElementById('orb-timer-lbl');
+      const modalClock = document.getElementById('kitchen-countdown');
+      if (leftSec <= 0) {
+        const finishedLbl = kt.label;
+        state.kitchenTimer = null;
+        saveState();
+        clearInterval(ui.timerInterval);
+        ui.timerInterval = null;
+        if (orbLbl) orbLbl.textContent = 'Timer';
+        if (modalClock) modalClock.textContent = '00:00';
+        window.NutriFeatures.playTimerChime();
+        showToast(`Timer pronto: ${finishedLbl}!`);
+      } else {
+        const txt = `${String(Math.floor(leftSec / 60)).padStart(2, '0')}:${String(leftSec % 60).padStart(2, '0')}`;
+        if (orbLbl) orbLbl.textContent = txt;
+        if (modalClock) modalClock.textContent = txt;
+      }
+    }, 1000);
+  }
+
+  function openTimerFastingModal() {
+    const refStart = state.fastingStart || state.lastMealAt;
+    const goalH = state.fastingGoalHours || 16;
+    const elapsedMs = refStart ? Math.max(0, Date.now() - refStart) : 0;
+    const elH = Math.floor(elapsedMs / 3600000);
+    const elM = Math.floor((elapsedMs % 3600000) / 60000);
+    const fastPct = refStart ? Math.min(100, Math.round((elapsedMs / (goalH * 3600000)) * 100)) : 0;
+
+    const kt = state.kitchenTimer;
+    const leftSec = kt && kt.endTime > Date.now() ? Math.ceil((kt.endTime - Date.now()) / 1000) : 0;
+    const countdownTxt = leftSec > 0
+      ? `${String(Math.floor(leftSec / 60)).padStart(2, '0')}:${String(leftSec % 60).padStart(2, '0')}`
+      : '00:00';
+
+    const presetBtns = window.NutriFeatures.KITCHEN_PRESETS.map((p) => `
+      <button class="opt-pill" onclick="NutriApp.startKitchenTimer('${p.label}', ${p.minutes})">${p.label} (${p.minutes}m)</button>
+    `).join('');
+
+    const html = `
+      <div class="form-stack">
+        <div class="plan-card-opt" style="gap:8px;">
+          <div class="section-head" style="margin:0;">
+            <strong>Janela Alimentar / Jejum</strong>
+            <span class="chip ${fastPct >= 100 ? 'chip-green' : ''}">${state.fastingStart ? 'Em jejum' : (state.lastMealAt ? 'Desde últ. refeição' : 'Parado')}</span>
+          </div>
+          <div class="sh-big-num" style="font-size:28px;">${refStart ? `${elH}h ${String(elM).padStart(2, '0')}m` : '0h 00m'}</div>
+          <div class="bar"><div class="bar-fill c" style="width:${fastPct}%"></div></div>
+          <div class="opt-row">
+            ${[12, 14, 16].map((h) => `<button class="opt-pill ${goalH === h ? 'active' : ''}" onclick="NutriApp.setFastingGoal(${h})">Meta ${h}h</button>`).join('')}
+          </div>
+          <div class="hc-btns" style="margin-top:2px;">
+            <button class="btn-primary sm" onclick="NutriApp.toggleFasting()">${state.fastingStart ? 'Encerrar Jejum' : 'Iniciar Jejum Agora'}</button>
+          </div>
+        </div>
+
+        <div class="plan-card-opt" style="gap:8px;">
+          <div class="section-head" style="margin:0;">
+            <strong>Timer de Cozinha</strong>
+            <span class="muted-sm">${kt ? escapeHtml(kt.label) : 'Pronto'}</span>
+          </div>
+          <div id="kitchen-countdown" class="sh-big-num" style="font-size:32px;">${countdownTxt}</div>
+          <div class="opt-row" style="flex-wrap:wrap;">${presetBtns}</div>
+          <div class="hc-btns" style="margin-top:2px;">
+            <button class="btn-outline sm" onclick="NutriApp.startCustomKitchenTimer()">+ Minutos</button>
+            ${leftSec > 0 ? `<button class="btn-outline sm danger" onclick="NutriApp.cancelKitchenTimer()">Cancelar</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+    openModal('Timer & Janela Alimentar', html);
+  }
+
   function formatDateBR(iso) {
     if (iso === todayKey()) return 'Hoje • ' + iso.split('-').reverse().slice(0, 2).join('/');
     const [y, m, d] = iso.split('-');
@@ -1745,6 +2069,7 @@
         item.qty = view.effectiveMap[uid].qty;
       }
       item.checked = !item.checked;
+      if (item.checked) { state.lastMealAt = Date.now(); state.fastingStart = null; }
       saveState();
       renderToday();
     },
@@ -1759,6 +2084,7 @@
         }
         it.checked = !allChecked;
       });
+      if (!allChecked) { state.lastMealAt = Date.now(); state.fastingStart = null; }
       saveState();
       renderToday();
     },
@@ -2247,6 +2573,111 @@
       }
       showToast(res.message);
     },
+    // === v3.5 AÇÕES (NUTRISCORE, BARCODE OFF, O QUE COMER, TIMER/JEJUM) ===
+    openNutriScoreModal,
+    openBarcodeScannerModal,
+    startBarcodeCamera,
+    stopBarcodeCameraBtn() {
+      stopBarcodeCamera();
+      const camBox = document.getElementById('barcode-cam-box');
+      if (camBox) camBox.style.display = 'none';
+      showToast('Câmera parada.');
+    },
+    setScanMeal(mid) { ui.scanMealId = mid; },
+    async lookupManualBarcode() {
+      const inp = document.getElementById('barcode-manual-input');
+      const code = (inp ? inp.value : '').trim();
+      if (!code) { showToast('Digite um código de barras.'); return; }
+      await lookupBarcodeValue(code);
+    },
+    confirmAddScannedFood() {
+      if (!ui.scanProduct || !ui.scanProduct.food) return;
+      const f = ui.scanProduct.food;
+      const qtyEl = document.getElementById('scan-qty-input');
+      const qty = Math.max(5, parseInt(qtyEl ? qtyEl.value : '100', 10) || 100);
+      if (!state.customFoods) state.customFoods = {};
+      state.customFoods[f.id] = f;
+      if (!window.FOODS[f.id]) {
+        window.FOODS[f.id] = f;
+        window.FOOD_SEARCH_INDEX.unshift(f);
+      }
+      const day = getCurrentDay();
+      const meal = day.meals.find((m) => m.id === ui.scanMealId) || day.meals[0];
+      if (meal) {
+        meal.skipped = false;
+        meal.items.push({ uid: makeUid(meal.id), foodId: f.id, qty, checked: false, userEdited: true });
+      }
+      recordRecentFood(f.id);
+      saveState();
+      closeModal();
+      renderToday();
+      showToast(`Adicionado: ${f.name} (${qty}g)`);
+    },
+
+    openWhatToEatModal,
+    applySuggestionToMeal(sugId, mealId) {
+      const sug = (ui.lastSuggestions || []).find((x) => x.id === sugId);
+      if (!sug) return;
+      if (sug.marmitaId) {
+        window.NutriApp.applyMarmitaToMeal(mealId, sug.marmitaId);
+        return;
+      }
+      const day = getCurrentDay();
+      const meal = day.meals.find((m) => m.id === mealId);
+      if (!meal) return;
+      meal.skipped = false;
+      meal.marmitaName = null;
+      meal.items = sug.items.map((it) => ({
+        uid: makeUid(meal.id),
+        foodId: it.foodId,
+        qty: it.qty,
+        checked: false,
+        userEdited: true
+      }));
+      saveState();
+      closeModal();
+      renderToday();
+      showToast(`Sugestão aplicada em ${meal.name}!`);
+    },
+
+    openTimerFastingModal,
+    setFastingGoal(h) { state.fastingGoalHours = h; saveState(); openTimerFastingModal(); },
+    toggleFasting() {
+      if (state.fastingStart) {
+        state.fastingStart = null;
+        showToast('Jejum encerrado!');
+      } else {
+        state.fastingStart = Date.now();
+        showToast('Jejum iniciado!');
+      }
+      saveState();
+      openTimerFastingModal();
+    },
+    startKitchenTimer(label, minutes) {
+      const sec = Math.max(10, Math.round(minutes * 60));
+      state.kitchenTimer = { label, endTime: Date.now() + sec * 1000 };
+      saveState();
+      startKitchenTicker();
+      window.NutriFeatures.scheduleTimerNotification(label, sec);
+      openTimerFastingModal();
+      showToast(`Timer: ${label} (${minutes} min) iniciado!`);
+    },
+    startCustomKitchenTimer() {
+      const raw = prompt('Quantos minutos para o timer de cozinha?', '10');
+      if (!raw) return;
+      const mins = parseFloat(raw.replace(',', '.'));
+      if (!mins || mins <= 0) return;
+      window.NutriApp.startKitchenTimer(`Preparo ${mins}m`, mins);
+    },
+    cancelKitchenTimer() {
+      state.kitchenTimer = null;
+      saveState();
+      if (ui.timerInterval) { clearInterval(ui.timerInterval); ui.timerInterval = null; }
+      const orbLbl = document.getElementById('orb-timer-lbl');
+      if (orbLbl) orbLbl.textContent = 'Timer';
+      openTimerFastingModal();
+      showToast('Timer cancelado.');
+    },
     closeModal
   };
 
@@ -2302,6 +2733,7 @@
     renderAll();
     setupBackNavigation();
     checkAutoOTA();
+    if (state.kitchenTimer && state.kitchenTimer.endTime > Date.now()) startKitchenTicker();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       let swReloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {

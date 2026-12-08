@@ -455,11 +455,279 @@ window.NutriFeatures = (function () {
     }
   }
 
+  // ==================== 11. NUTRISCORE DIÁRIO (0-100, ESTILO SAMSUNG HEALTH) ====================
+  function computeNutriScore(view, day, state) {
+    const t = view.targets;
+    const c = view.consumed;
+
+    // Proteína (30 pts)
+    const protPts = Math.min(30, Math.round((c.p / Math.max(1, t.p)) * 30));
+
+    // Calorias (25 pts — recompensa aderência até 108%, penaliza excesso acima disso)
+    const kcalRatio = c.kcal / Math.max(1, t.kcal);
+    let kcalPts = 0;
+    if (kcalRatio <= 1.08) kcalPts = Math.min(25, Math.round(kcalRatio * 25));
+    else kcalPts = Math.max(0, Math.round(25 - (kcalRatio - 1.08) * 60));
+
+    // Hidratação (20 pts)
+    const waterPts = Math.min(20, Math.round(((day.waterMl || 0) / Math.max(1, t.waterMl)) * 20));
+
+    // Fibras & Micronutrientes (10 pts)
+    const microRatio = (
+      Math.min(1, c.fib / 35) +
+      Math.min(1, c.vitC / 150) +
+      Math.min(1, c.ca / 1000) +
+      Math.min(1, c.zn / 11)
+    ) / 4;
+    const microPts = Math.round(microRatio * 10);
+
+    // Suplementos (10 pts)
+    const supps = state.supplements || [];
+    const checkedSupps = day.supps ? supps.filter((s) => day.supps[s.id]).length : 0;
+    const suppPts = supps.length ? Math.round((checkedSupps / supps.length) * 10) : 10;
+
+    // Zero Lactose (5 pts)
+    const lacPts = view.hasLactoseToday ? 0 : 5;
+
+    const total = Math.max(0, Math.min(100, protPts + kcalPts + waterPts + microPts + suppPts + lacPts));
+    let status = 'Começando';
+    let color = 'blue';
+    if (total >= 85) { status = 'Excelente'; color = 'green'; }
+    else if (total >= 60) { status = 'No caminho'; color = 'green'; }
+    else if (total >= 30) { status = 'Em progresso'; color = 'amber'; }
+
+    // Dica inteligente prioritária
+    let nextTip = 'Dia impecável! Todas as metas principais encaminhadas.';
+    if (view.hasLactoseToday) {
+      nextTip = 'Item com lactose detectado hoje — prefira alternativas Zero Lactose (MCM6).';
+    } else if (c.kcal === 0 && (day.waterMl || 0) === 0) {
+      nextTip = 'Comece registrando sua primeira refeição e 500 ml de água.';
+    } else if (waterPts < 12) {
+      const faltaMl = Math.max(0, t.waterMl - (day.waterMl || 0));
+      nextTip = `Faltam ${(faltaMl / 1000).toFixed(1).replace('.', ',')} L de água para fechar os 20 pts de hidratação.`;
+    } else if (protPts < 24) {
+      nextTip = `Faltam ${Math.max(0, t.p - c.p)}g de proteína para maximizar saciedade e massa magra.`;
+    } else if (suppPts < 10 && supps.length > 0) {
+      nextTip = `Marque os ${supps.length - checkedSupps} suplementos restantes para +${10 - suppPts} pts.`;
+    } else if (microPts < 7) {
+      nextTip = 'Adicione folhas verdes ou fruta rica em Vit C para elevar seus micronutrientes.';
+    }
+
+    return {
+      total,
+      status,
+      color,
+      nextTip,
+      breakdown: [
+        { label: 'Proteína', pts: protPts, max: 30 },
+        { label: 'Calorias', pts: kcalPts, max: 25 },
+        { label: 'Hidratação', pts: waterPts, max: 20 },
+        { label: 'Micronutrientes', pts: microPts, max: 10 },
+        { label: 'Suplementos', pts: suppPts, max: 10 },
+        { label: 'Zero Lactose', pts: lacPts, max: 5 }
+      ]
+    };
+  }
+
+  // ==================== 12. LEITOR DE CÓDIGO DE BARRAS (OPEN FOOD FACTS) ====================
+  async function fetchOpenFoodFacts(barcode) {
+    const clean = String(barcode || '').replace(/\D/g, '');
+    if (clean.length < 6) {
+      return { ok: false, message: 'Código de barras inválido. Digite pelo menos 8 dígitos (EAN).' };
+    }
+    try {
+      const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=product_name,product_name_pt,brands,nutriments,ingredients_text,ingredients_text_pt,allergens_tags,serving_size`;
+      const res = await fetch(url);
+      if (!res.ok) return { ok: false, message: 'Não foi possível consultar o Open Food Facts.' };
+      const json = await res.json();
+      if (!json || json.status !== 1 || !json.product) {
+        return { ok: false, message: `Produto ${clean} não encontrado no Open Food Facts.` };
+      }
+      const p = json.product;
+      const n = p.nutriments || {};
+      const rawName = (p.product_name_pt || p.product_name || 'Produto escaneado').trim();
+      const brand = (p.brands || '').split(',')[0].trim();
+      const name = brand && !rawName.toLowerCase().includes(brand.toLowerCase()) ? `${rawName} (${brand})` : rawName;
+
+      const kcal = Math.round(Number(n['energy-kcal_100g'] || n['energy-kcal'] || (n.energy_100g ? n.energy_100g / 4.184 : 0)) || 0);
+      const prot = Math.round((Number(n.proteins_100g || 0)) * 10) / 10;
+      const carb = Math.round((Number(n.carbohydrates_100g || 0)) * 10) / 10;
+      const fat  = Math.round((Number(n.fat_100g || 0)) * 10) / 10;
+      const fib  = Math.round((Number(n.fiber_100g || 0)) * 10) / 10;
+      const ca   = Math.round(Number(n.calcium_100g || 0) * 1000); // g -> mg se vier em g
+
+      const ingText = (p.ingredients_text_pt || p.ingredients_text || '').toLowerCase();
+      const normAll = (name + ' ' + ingText).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const isExplicitZeroLac = /zero\s*lactose|sem\s*lactose|0%\s*lactose|lacfree|nolac/.test(normAll);
+      const allergens = Array.isArray(p.allergens_tags) ? p.allergens_tags : [];
+      const hasMilkAllergen = allergens.some((a) => /milk|leite|lactose/i.test(a)) || /\b(leite|lactose|soro de leite|caseina|manteiga|creme de leite|queijo|requeijao)\b/.test(normAll);
+      const lactose = !isExplicitZeroLac && hasMilkAllergen;
+
+      const group = prot >= 15 ? 'protein' : (fat >= 20 && carb < 25 ? 'fat' : (carb >= 15 ? 'carb' : 'other'));
+      const food = {
+        id: 'off_' + clean,
+        name,
+        group,
+        unit: 'g',
+        kcal,
+        p: prot,
+        c: carb,
+        g: fat,
+        fib,
+        vitC: 0,
+        ca: ca > 2000 ? Math.round(ca / 1000) : ca,
+        zn: 0,
+        step: 10,
+        lactose,
+        source: 'OFF',
+        tags: lactose ? ['OpenFoodFacts', 'Contém Lactose'] : ['OpenFoodFacts', 'Zero Lactose'],
+        _norm: window.normText(name + ' ' + clean)
+      };
+
+      return { ok: true, food, servingSize: p.serving_size || '100g', ingredients: p.ingredients_text_pt || p.ingredients_text || '' };
+    } catch (e) {
+      return { ok: false, message: 'Erro de conexão ao consultar Open Food Facts.' };
+    }
+  }
+
+  // ==================== 13. ASSISTENTE "O QUE COMER AGORA?" ====================
+  function suggestMealsForRemaining(remKcal, remP, remC, remG, marmitas) {
+    const rK = Math.max(120, Math.round(remKcal));
+    const rP = Math.max(15, Math.round(remP));
+    const rC = Math.max(0, Math.round(remC));
+    const suggestions = [];
+
+    // 1. Melhor Marmita em Estoque
+    const inStock = (marmitas || []).filter((m) => (m.stock || 0) > 0);
+    if (inStock.length) {
+      let best = null;
+      let bestDiff = Infinity;
+      inStock.forEach((m) => {
+        const tot = m.items.reduce((acc, it) => {
+          const mac = window.calcItemMacros(it.foodId, it.qty);
+          acc.kcal += mac.kcal; acc.p += mac.p; acc.c += mac.c; acc.g += mac.g;
+          return acc;
+        }, { kcal: 0, p: 0, c: 0, g: 0 });
+        const diff = Math.abs(tot.kcal - rK);
+        if (diff < bestDiff) { bestDiff = diff; best = { m, tot }; }
+      });
+      if (best) {
+        suggestions.push({
+          id: 'sug_marmita',
+          badge: `Em estoque (${best.m.stock} potes)`,
+          title: best.m.name,
+          desc: 'Pronta para aquecer — encaixa melhor no seu saldo atual.',
+          kcal: Math.round(best.tot.kcal),
+          p: Math.round(best.tot.p),
+          c: Math.round(best.tot.c),
+          g: Math.round(best.tot.g),
+          marmitaId: best.m.id,
+          items: best.m.items
+        });
+      }
+    }
+
+    // 2. Prato Salgado Rápido (Frango + Batata Inglesa/Arroz + Salada)
+    const frangoQty = Math.max(80, Math.min(220, Math.round((rP * 0.82) / 0.32 / 10) * 10));
+    const frangoMac = window.calcItemMacros('frango_peito', frangoQty);
+    const leftKcal2 = Math.max(40, rK - frangoMac.kcal - 30);
+    const carbFoodId = rK < 420 ? 'batata_inglesa' : 'arroz_integral';
+    const carbFood = window.FOODS[carbFoodId];
+    const carbQty = Math.max(60, Math.min(240, Math.round((leftKcal2 / (carbFood.kcal / 100)) / 10) * 10));
+    const items2 = [
+      { foodId: 'frango_peito', qty: frangoQty },
+      { foodId: carbFoodId, qty: carbQty },
+      { foodId: 'salada_verde', qty: 120 }
+    ];
+    if (remG >= 10) items2.push({ foodId: 'azeite', qty: 6 });
+    const tot2 = items2.reduce((a, it) => { const m = window.calcItemMacros(it.foodId, it.qty); a.kcal += m.kcal; a.p += m.p; a.c += m.c; a.g += m.g; return a; }, { kcal: 0, p: 0, c: 0, g: 0 });
+    suggestions.push({
+      id: 'sug_prato',
+      badge: 'Prato Proteico',
+      title: `Frango (${frangoQty}g) + ${carbFoodId === 'batata_inglesa' ? 'Batata' : 'Arroz'} (${carbQty}g)`,
+      desc: 'Calculado nas gramas exatas para bater sua proteína restante.',
+      kcal: Math.round(tot2.kcal),
+      p: Math.round(tot2.p),
+      c: Math.round(tot2.c),
+      g: Math.round(tot2.g),
+      items: items2
+    });
+
+    // 3. Bowl / Lanche Rápido Zero Lactose (Whey + Iogurte ZL + Morango + Aveia)
+    const wheyQty = Math.max(20, Math.min(45, Math.round((Math.min(rP, 40) * 0.78) / 0.84 / 5) * 5));
+    const items3 = [
+      { foodId: 'whey_iso', qty: wheyQty },
+      { foodId: 'iogurte_zl', qty: 170 },
+      { foodId: 'morango', qty: 150 }
+    ];
+    if (rC >= 30 && rK >= 320) items3.push({ foodId: 'aveia', qty: 25 });
+    const tot3 = items3.reduce((a, it) => { const m = window.calcItemMacros(it.foodId, it.qty); a.kcal += m.kcal; a.p += m.p; a.c += m.c; a.g += m.g; return a; }, { kcal: 0, p: 0, c: 0, g: 0 });
+    suggestions.push({
+      id: 'sug_bowl',
+      badge: 'Lanche / Ceia (2 min)',
+      title: `Bowl Whey (${wheyQty}g) + Iogurte ZL + Morango`,
+      desc: 'Zero lactose, alta saciedade e pronto em 2 minutos.',
+      kcal: Math.round(tot3.kcal),
+      p: Math.round(tot3.p),
+      c: Math.round(tot3.c),
+      g: Math.round(tot3.g),
+      items: items3
+    });
+
+    return suggestions;
+  }
+
+  // ==================== 14. TIMER DE COZINHA & JANELA DE JEJUM ====================
+  const KITCHEN_PRESETS = [
+    { id: 'ovo_mollet', label: 'Ovo Mollet', minutes: 6 },
+    { id: 'ovo_cozido', label: 'Ovo Cozido', minutes: 9 },
+    { id: 'frango_air', label: 'Frango Airfryer', minutes: 15 },
+    { id: 'batata_air', label: 'Batata Airfryer', minutes: 18 },
+    { id: 'arroz',      label: 'Arroz Panela', minutes: 20 }
+  ];
+
+  function playTimerChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [0, 0.25, 0.5].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.22);
+      });
+    } catch (_) {}
+  }
+
+  async function scheduleTimerNotification(label, durationSec) {
+    const plugin = getNotifPlugin();
+    if (!plugin) return;
+    try {
+      await plugin.cancel({ notifications: [{ id: 250 }] });
+      await plugin.schedule({
+        notifications: [{
+          id: 250,
+          title: `Timer concluído: ${label}`,
+          body: 'Seu preparo na cozinha está pronto!',
+          schedule: { at: new Date(Date.now() + durationSec * 1000), allowWhileIdle: true }
+        }]
+      });
+    } catch (_) {}
+  }
+
   return {
     DEFAULT_SUPPLEMENTS,
     COOKING_FACTORS,
     RESTAURANT_PRESETS,
     DEFAULT_REMINDERS,
+    KITCHEN_PRESETS,
     getCookingInfo,
     generateShoppingList,
     formatShopQty,
@@ -472,6 +740,11 @@ window.NutriFeatures = (function () {
     loadCloudConfig,
     saveCloudConfig,
     pushToGist,
-    pullFromGist
+    pullFromGist,
+    computeNutriScore,
+    fetchOpenFoodFacts,
+    suggestMealsForRemaining,
+    playTimerChime,
+    scheduleTimerNotification
   };
 })();
