@@ -1,6 +1,10 @@
 package com.nutriguide.app
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
@@ -40,7 +44,9 @@ class HealthConnectPlugin : Plugin() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pendingPermCall: PluginCall? = null
+    private var pendingCamCall: PluginCall? = null
     private lateinit var permissionLauncher: ActivityResultLauncher<Set<String>>
+    private lateinit var cameraPermissionLauncher: ActivityResultLauncher<String>
 
     companion object {
         private const val SAMSUNG_HEALTH_PKG = "com.sec.android.app.shealth"
@@ -73,6 +79,31 @@ class HealthConnectPlugin : Plugin() {
                 res.put("grantedCount", granted.size)
                 call.resolve(res)
             }
+        }
+        cameraPermissionLauncher = activity.registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+            val call = pendingCamCall
+            pendingCamCall = null
+            if (call != null) {
+                val res = JSObject()
+                res.put("granted", isGranted)
+                call.resolve(res)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun requestCameraPermission(call: PluginCall) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            val res = JSObject()
+            res.put("granted", true)
+            call.resolve(res)
+            return
+        }
+        pendingCamCall = call
+        activity.runOnUiThread {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 

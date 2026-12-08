@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.5.1';
+  const APP_VERSION = '3.5.2';
   let uidCounter = 1;
 
   const SVG = {
@@ -1812,11 +1812,24 @@
     const video = document.getElementById('barcode-video');
     const status = document.getElementById('barcode-status');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (status) status.textContent = 'Câmera indisponível neste navegador. Digite o código EAN abaixo.';
+      if (status) status.textContent = 'Câmera ao vivo indisponível. Use "Foto do Código" ou digite o EAN abaixo.';
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      // Solicita permissão nativa CAMERA no Android antes do getUserMedia
+      const hc = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.HealthConnect;
+      if (hc && typeof hc.requestCameraPermission === 'function') {
+        const perm = await hc.requestCameraPermission();
+        if (!perm || !perm.granted) {
+          if (status) status.textContent = 'Permissão de câmera negada no Android. Use "Foto do Código" ou libere em Configurações.';
+          return;
+        }
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
       ui.scanStream = stream;
       if (camBox) camBox.style.display = 'block';
       if (video) {
@@ -1824,7 +1837,7 @@
         await video.play();
       }
       if (!('BarcodeDetector' in window)) {
-        if (status) status.textContent = 'Câmera ativa, mas leitor automático não suportado neste dispositivo — digite o EAN abaixo.';
+        if (status) status.textContent = 'Câmera ativa, mas leitor automático não suportado — use "Foto do Código" ou digite o EAN.';
         return;
       }
       if (status) status.textContent = 'Aponte a câmera para o código de barras...';
@@ -1844,7 +1857,8 @@
       };
       ui.scanRaf = requestAnimationFrame(scanLoop);
     } catch (e) {
-      if (status) status.textContent = 'Permissão de câmera negada ou indisponível. Digite o código EAN manualmente abaixo.';
+      const reason = e && e.name ? ` (${e.name})` : '';
+      if (status) status.textContent = `Câmera ao vivo não liberada${reason}. Use "Foto do Código" ou instale o APK atualizado.`;
     }
   }
 
