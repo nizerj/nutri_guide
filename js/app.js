@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.5.0';
+  const APP_VERSION = '3.5.1';
   let uidCounter = 1;
 
   const SVG = {
@@ -1791,9 +1791,11 @@
           <div class="barcode-laser"></div>
         </div>
         <div class="hc-btns" style="margin-top:0;">
-          <button id="btn-start-cam" class="btn-primary sm icon-inline" onclick="NutriApp.startBarcodeCamera()">${SVG.barcode}<span>Abrir Câmera</span></button>
-          <button class="btn-outline sm" onclick="NutriApp.stopBarcodeCameraBtn()">Parar Câmera</button>
+          <button id="btn-start-cam" class="btn-primary sm icon-inline" onclick="NutriApp.startBarcodeCamera()">${SVG.barcode}<span>Câmera ao Vivo</span></button>
+          <button class="btn-outline sm" onclick="NutriApp.triggerBarcodePhoto()">Foto do Código</button>
+          <button class="btn-outline sm" onclick="NutriApp.stopBarcodeCameraBtn()">Parar</button>
         </div>
+        <input id="barcode-photo-input" type="file" accept="image/*" capture="environment" style="display:none" onchange="NutriApp.scanBarcodeFromFile(this)">
         <div class="calc-row" style="gap:6px;">
           <input id="barcode-manual-input" type="text" inputmode="numeric" class="text-input" style="flex:1;" placeholder="Digite o código de barras (EAN)...">
           <button class="btn-primary sm" onclick="NutriApp.lookupManualBarcode()">Buscar</button>
@@ -2577,6 +2579,34 @@
     openNutriScoreModal,
     openBarcodeScannerModal,
     startBarcodeCamera,
+    triggerBarcodePhoto() {
+      const el = document.getElementById('barcode-photo-input');
+      if (el) { el.value = ''; el.click(); }
+    },
+    async scanBarcodeFromFile(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const status = document.getElementById('barcode-status');
+      if (!('BarcodeDetector' in window)) {
+        if (status) status.textContent = 'Leitor automático de imagem indisponível neste aparelho — digite o EAN abaixo.';
+        showToast('Digite o código EAN manualmente.');
+        return;
+      }
+      try {
+        if (status) status.textContent = 'Lendo código de barras da foto...';
+        const bmp = await createImageBitmap(file);
+        const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+        const codes = await detector.detect(bmp);
+        if (codes && codes.length && codes[0].rawValue) {
+          await lookupBarcodeValue(codes[0].rawValue);
+        } else {
+          if (status) status.textContent = 'Nenhum código de barras detectado na foto. Tente aproximar mais ou digite o EAN.';
+          showToast('Código não detectado na foto.');
+        }
+      } catch (e) {
+        if (status) status.textContent = 'Erro ao ler a foto. Tente novamente ou digite o EAN.';
+      }
+    },
     stopBarcodeCameraBtn() {
       stopBarcodeCamera();
       const camBox = document.getElementById('barcode-cam-box');
