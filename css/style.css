@@ -1547,3 +1547,152 @@ body {
 .food-actions { gap: 4px !important; }
 .food-actions .mini-btn { width: 25px; height: 25px; font-size: 13px; }
 .mini-btn.del { color: var(--danger); border-color: rgba(248, 113, 113, 0.28); font-size: 11px; }
+
+/* ==================== v3.6 MENU DIÁRIO + LOG RÁPIDO DE REFEIÇÃO ==================== */
+.bottom-nav.nav-5 {
+  grid-template-columns: repeat(5, 1fr);
+  max-width: 440px;
+  padding: 5px 5px;
+  gap: 2px;
+}
+.bottom-nav.nav-5 .nav-btn {
+  font-size: 9.8px;
+  padding: 6px 2px;
+}
+
+.quick-meal-list {
+  display: flex;
+  flex-direction: column;
+}
+.quick-meal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.quick-meal-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.quick-meal-row.skipped { opacity: 0.55; }
+.qm-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.qm-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.qm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.qm-dot.partial { background: var(--amber); }
+.qm-dot.done { background: var(--accent); box-shadow: 0 0 8px rgba(74, 222, 128, 0.5); }
+.qm-sub {
+  font-size: 11.8px;
+  color: var(--muted);
+}
+.qm-mini-bar {
+  height: 4px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 2px;
+  max-width: 190px;
+}
+.qm-mini-bar div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+.qm-plus-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.qm-plus-btn svg { width: 18px; height: 18px; }
+.qm-plus-btn.sm { width: 30px; height: 30px; }
+.qm-plus-btn.sm svg { width: 15px; height: 15px; }
+.qm-plus-btn:active { transform: scale(0.92); background: var(--accent-strong); color: #fff; }
+
+/* Quick Log Modal */
+.ql-logged-strip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+}
+.ql-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ql-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--accent-soft);
+  color: var(--text);
+  border: 1px solid rgba(74, 222, 128, 0.25);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.ql-chip button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.ql-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  background: var(--surface-2);
+  padding: 4px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.ql-tab {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 7px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.ql-tab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.ql-qty-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}

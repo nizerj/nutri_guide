@@ -8,7 +8,7 @@
   <title>NutriGuide — Guia Interativo de Dieta</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icon-192.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=3.5.3">
+  <link rel="stylesheet" href="css/style.css?v=3.6.0">
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -31,17 +31,24 @@
 
   <main class="app-main">
     <div id="tab-today" class="tab-view active"></div>
+    <div id="tab-meals" class="tab-view"></div>
     <div id="tab-marmitas" class="tab-view"></div>
     <div id="tab-subs" class="tab-view"></div>
     <div id="tab-body" class="tab-view"></div>
   </main>
 
-  <nav class="bottom-nav" aria-label="Navegação principal">
+  <nav class="bottom-nav nav-5" aria-label="Navegação principal">
     <button class="nav-btn active" data-tab="today" onclick="NutriApp.setTab('today')">
       <span class="nav-ico">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1V9.5z"/></svg>
       </span>
       <span>Hoje</span>
+    </button>
+    <button class="nav-btn" data-tab="meals" onclick="NutriApp.setTab('meals')">
+      <span class="nav-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </span>
+      <span>Diário</span>
     </button>
     <button class="nav-btn" data-tab="marmitas" onclick="NutriApp.setTab('marmitas')">
       <span class="nav-ico">
@@ -76,11 +83,11 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/tbca.js?v=3.5.3"></script>
-  <script src="js/foods.js?v=3.5.3"></script>
-  <script src="js/plans.js?v=3.5.3"></script>
-  <script src="js/health.js?v=3.5.3"></script>
-  <script src="js/features.js?v=3.5.3"></script>
-  <script src="js/app.js?v=3.5.3"></script>
+  <script src="js/tbca.js?v=3.6.0"></script>
+  <script src="js/foods.js?v=3.6.0"></script>
+  <script src="js/plans.js?v=3.6.0"></script>
+  <script src="js/health.js?v=3.6.0"></script>
+  <script src="js/features.js?v=3.6.0"></script>
+  <script src="js/app.js?v=3.6.0"></script>
 </body>
 </html>

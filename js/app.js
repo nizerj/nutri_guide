@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.5.3';
+  const APP_VERSION = '3.6.0';
   let uidCounter = 1;
 
   const SVG = {
@@ -158,6 +158,7 @@
     scanProduct: null,
     scanStream: null,
     scanRaf: null,
+    quickLogCtx: null,
     timerInterval: null,
     toastTimer: null
   };
@@ -469,33 +470,15 @@
     if (bodyNavLabel) bodyNavLabel.textContent = 'Corpo';
 
     if (state.activeTab === 'today') renderToday();
+    else if (state.activeTab === 'meals') renderMealsTab();
     else if (state.activeTab === 'marmitas') renderMarmitas();
     else if (state.activeTab === 'subs') renderSubs();
     else if (state.activeTab === 'body') renderBody();
   }
 
-  // -------------------- ABA 1: HOJE --------------------
-  function renderToday() {
-    const view = computeDayView();
-    const { day, plan, targets, consumed, effectiveMap, rebalanceMsg } = view;
-    const container = document.getElementById('tab-today');
-
-    const kcalPct = Math.min(100, Math.round((consumed.kcal / Math.max(1, targets.kcal)) * 100));
-    const remKcal = targets.kcal - consumed.kcal;
-    const waterPct = Math.min(100, Math.round((day.waterMl / targets.waterMl) * 100));
-    const dashOffset = 251.2 - (251.2 * kcalPct) / 100;
-
-    const pPct = Math.min(100, Math.round((consumed.p / targets.p) * 100));
-    const cPct = Math.min(100, Math.round((consumed.c / targets.c) * 100));
-    const gPct = Math.min(100, Math.round((consumed.g / targets.g) * 100));
-
-    // Micronutrientes Genéticos (Genera DNA Targets)
-    const fibPct = Math.min(100, Math.round((consumed.fib / 35) * 100));
-    const vitCPct = Math.min(100, Math.round((consumed.vitC / 150) * 100));
-    const caPct = Math.min(100, Math.round((consumed.ca / 1000) * 100));
-    const znPct = Math.min(100, Math.round((consumed.zn / 11) * 100));
-
-    const mealsHtml = day.meals.map((meal) => {
+  function buildMealsChecklistHtml(view) {
+    const { day, plan, effectiveMap } = view;
+    return day.meals.map((meal) => {
       const planMeal = plan.meals.find((pm) => pm.id === meal.id);
       const mealTotals = sumItemsMacros(meal.items, (it) => (effectiveMap[it.uid] ? effectiveMap[it.uid].qty : it.qty));
       const checkedCount = meal.items.filter((i) => i.checked).length;
@@ -563,11 +546,100 @@
             <div class="opt-row">
               ${optionsPills}
               <button class="opt-pill marmita-btn" onclick="NutriApp.openPickMarmitaModal('${meal.id}')">Marmita</button>
-              <button class="opt-pill add-item-btn" onclick="NutriApp.openAddFoodToMealModal('${meal.id}')">+ TBCA</button>
+              <button class="opt-pill add-item-btn" onclick="NutriApp.openQuickLogModal('${meal.id}')">+ Logar</button>
             </div>
-            <div class="food-list">${itemsHtml}</div>
+            <div class="food-list">${itemsHtml || '<div class="muted-sm" style="padding:8px 0;">Nenhum item. Toque em + Logar para adicionar.</div>'}</div>
           ` : ''}
         </section>
+      `;
+    }).join('');
+  }
+
+  // -------------------- ABA 2: DIÁRIO (REFEIÇÕES & CHECKLIST COMPLETO) --------------------
+  function renderMealsTab() {
+    const view = computeDayView();
+    const { day, targets, consumed, rebalanceMsg } = view;
+    const container = document.getElementById('tab-meals');
+    if (!container) return;
+
+    const kcalPct = Math.min(100, Math.round((consumed.kcal / Math.max(1, targets.kcal)) * 100));
+    const mealsHtml = buildMealsChecklistHtml(view);
+
+    container.innerHTML = `
+      <div class="date-strip">
+        <button class="mini-btn" onclick="NutriApp.shiftDate(-1)" aria-label="Dia anterior">‹</button>
+        <div class="date-label">${formatDateBR(state.selectedDate)}</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="opt-pill icon-inline" onclick="NutriApp.copyYesterdayToToday()">${SVG.copy}<span>Ontem</span></button>
+          <button class="mini-btn" onclick="NutriApp.shiftDate(1)" aria-label="Próximo dia">›</button>
+        </div>
+      </div>
+
+      <section class="card" style="padding:13px 16px;">
+        <div class="section-head" style="margin-bottom:6px;">
+          <div>
+            <strong>${consumed.kcal} / ${targets.kcal} kcal</strong>
+            <span class="muted-sm"> • P ${consumed.p}/${targets.p}g • C ${consumed.c}/${targets.c}g • G ${consumed.g}/${targets.g}g</span>
+          </div>
+          <button class="btn-primary sm icon-inline" onclick="NutriApp.openQuickLogModal()">${SVG.plus}<span>Logar</span></button>
+        </div>
+        <div class="bar"><div class="bar-fill c" style="width:${kcalPct}%"></div></div>
+        ${rebalanceMsg ? `<div class="rebalance-banner ${rebalanceMsg.type}">${rebalanceMsg.text}</div>` : ''}
+      </section>
+
+      ${mealsHtml}
+
+      <div class="bottom-actions">
+        <button class="btn-outline sm" onclick="NutriApp.resetDay()">↻ Resetar dia</button>
+      </div>
+    `;
+  }
+
+  // -------------------- ABA 1: HOJE (DASHBOARD LIMPO & LOG RÁPIDO) --------------------
+  function renderToday() {
+    if (state.activeTab === 'meals') renderMealsTab();
+    const view = computeDayView();
+    const { day, plan, targets, consumed, effectiveMap, rebalanceMsg } = view;
+    const container = document.getElementById('tab-today');
+
+    const kcalPct = Math.min(100, Math.round((consumed.kcal / Math.max(1, targets.kcal)) * 100));
+    const remKcal = targets.kcal - consumed.kcal;
+    const waterPct = Math.min(100, Math.round((day.waterMl / targets.waterMl) * 100));
+
+    const pPct = Math.min(100, Math.round((consumed.p / targets.p) * 100));
+    const cPct = Math.min(100, Math.round((consumed.c / targets.c) * 100));
+    const gPct = Math.min(100, Math.round((consumed.g / targets.g) * 100));
+
+    // Micronutrientes (Targets)
+    const fibPct = Math.min(100, Math.round((consumed.fib / 35) * 100));
+    const vitCPct = Math.min(100, Math.round((consumed.vitC / 150) * 100));
+    const caPct = Math.min(100, Math.round((consumed.ca / 1000) * 100));
+    const znPct = Math.min(100, Math.round((consumed.zn / 11) * 100));
+
+    // Resumo compacto das refeições do dia com botão + rápido
+    const quickMealRows = day.meals.map((meal) => {
+      const checkedItems = meal.items.filter((i) => i.checked);
+      const loggedKcal = Math.round(sumItemsMacros(checkedItems).kcal);
+      const plannedKcal = Math.round(sumItemsMacros(meal.items, (it) => (effectiveMap[it.uid] ? effectiveMap[it.uid].qty : it.qty)).kcal);
+      const allDone = meal.items.length > 0 && checkedItems.length === meal.items.length;
+      const pct = plannedKcal > 0 ? Math.min(100, Math.round((loggedKcal / plannedKcal) * 100)) : 0;
+      return `
+        <div class="quick-meal-row ${meal.skipped ? 'skipped' : ''}" onclick="NutriApp.openQuickLogModal('${meal.id}')">
+          <div class="qm-left">
+            <div class="qm-title-row">
+              <span class="qm-dot ${allDone ? 'done' : (loggedKcal > 0 ? 'partial' : '')}"></span>
+              <strong>${escapeHtml(meal.name)}</strong>
+              <span class="muted-sm">${meal.time}</span>
+            </div>
+            <div class="qm-sub">
+              ${meal.skipped ? 'Pulada' : `${loggedKcal} / ${plannedKcal} kcal • ${checkedItems.length}/${meal.items.length} itens`}
+            </div>
+            <div class="qm-mini-bar"><div style="width:${pct}%"></div></div>
+          </div>
+          <button class="qm-plus-btn" onclick="event.stopPropagation();NutriApp.openQuickLogModal('${meal.id}')" aria-label="Logar ${escapeHtml(meal.name)}">
+            ${SVG.plus}
+          </button>
+        </div>
       `;
     }).join('');
 
@@ -713,6 +785,18 @@
         ${rebalanceMsg ? `<div class="rebalance-banner ${rebalanceMsg.type}">${rebalanceMsg.text}</div>` : ''}
       </section>
 
+      <!-- Registro Rápido de Refeições (estilo Samsung Health Food Log) -->
+      <section class="card">
+        <div class="section-head" style="margin-bottom:8px;">
+          <div class="card-title-ico">
+            <span class="ico-badge green">${SVG.utensils}</span>
+            <span class="sh-card-label" style="margin:0;">Refeições de Hoje</span>
+          </div>
+          <button class="text-btn" onclick="NutriApp.setTab('meals')">Checklist ›</button>
+        </div>
+        <div class="quick-meal-list">${quickMealRows}</div>
+      </section>
+
       <!-- Bento 2-Colunas Flutuante (Estilo Samsung Health) -->
       <div class="bento-grid">
         <section class="card card-water-tint bento-tile">
@@ -765,12 +849,7 @@
         <div class="supp-grid">${suppPills || '<span class="muted-sm">Nenhum suplemento. Toque em Editar para adicionar.</span>'}</div>
       </section>
 
-      ${mealsHtml}
       ${extrasHtml}
-
-      <div class="bottom-actions">
-        <button class="btn-outline sm" onclick="NutriApp.resetDay()">↻ Resetar dia</button>
-      </div>
     `;
   }
 
@@ -851,6 +930,8 @@
     const results = window.searchFoods(ui.subSearch, {
       group: ui.subAllGroups ? 'all' : ui.subGroup,
       hideLactose: state.hideLactoseDefault,
+      favorites: state.favorites,
+      recentFoods: state.recentFoods,
       limit: 55
     });
 
@@ -1132,7 +1213,196 @@
         .map((id) => window.FOODS[id])
         .filter((f) => f && f.id !== opts.excludeId && (!opts.hideLactose || !f.lactose) && (!q || f._norm.includes(q)));
     }
-    return window.searchFoods(query, opts);
+    return window.searchFoods(query, Object.assign({}, opts, {
+      favorites: state.favorites,
+      recentFoods: state.recentFoods
+    }));
+  }
+
+  // ==================== MENU MODERNO DE LOG RÁPIDO DE REFEIÇÃO (v3.6) ====================
+  function openQuickLogModal(mealId) {
+    const day = getCurrentDay();
+    const defaultMeal = day.meals.find((m) => !m.skipped && !m.items.every((i) => i.checked)) || day.meals[0];
+    ui.quickLogCtx = {
+      mealId: mealId || (defaultMeal ? defaultMeal.id : 'almoco'),
+      tab: 'search',
+      query: '',
+      qty: 100,
+      filterMode: 'all',
+      hideLactose: state.hideLactoseDefault
+    };
+    renderQuickLogModal(true);
+    setTimeout(() => {
+      const inp = document.getElementById('ql-search-input');
+      if (inp) inp.focus();
+    }, 80);
+  }
+
+  function renderQuickLogModal(openFresh) {
+    const ctx = ui.quickLogCtx;
+    if (!ctx) return;
+    const day = getCurrentDay();
+    const plan = getPlan();
+    const meal = day.meals.find((m) => m.id === ctx.mealId) || day.meals[0];
+    if (!meal) return;
+
+    const mealPills = day.meals.map((m) => `
+      <button class="opt-pill ${m.id === meal.id ? 'active' : ''}" onclick="NutriApp.setQuickLogMeal('${m.id}')">${escapeHtml(m.name.split(' ')[0])}</button>
+    `).join('');
+
+    const checkedItems = meal.items.filter((i) => i.checked);
+    const loggedKcal = Math.round(sumItemsMacros(checkedItems).kcal);
+    const loggedChips = checkedItems.length
+      ? checkedItems.map((it) => {
+          const f = window.FOODS[it.foodId];
+          if (!f) return '';
+          return `<span class="ql-chip">${escapeHtml(f.name.split('(')[0].split(',')[0].trim())} ${it.qty}${f.unit} <button onclick="NutriApp.quickLogRemoveItem('${meal.id}','${it.uid}')">✕</button></span>`;
+        }).join('')
+      : '<span class="muted-sm">Nenhum item logado ainda nesta refeição.</span>';
+
+    let bodyContent = '';
+    if (ctx.tab === 'search') {
+      const results = filterFoodsByMode(ctx.filterMode, ctx.query, {
+        group: 'all',
+        hideLactose: ctx.hideLactose,
+        limit: 35
+      });
+      const listHtml = results.map((f) => {
+        const m = window.calcItemMacros(f.id, ctx.qty);
+        const isFav = (state.favorites || []).includes(f.id);
+        return `
+          <div class="swap-opt-row">
+            <button class="fav-star ${isFav ? 'on' : ''}" onclick="NutriApp.toggleFavoriteFood('${f.id}', 'quicklog')" title="Favoritar">${isFav ? '★' : '☆'}</button>
+            <div class="swap-opt" style="flex:1;cursor:pointer;" onclick="NutriApp.quickLogAddFood('${f.id}')">
+              <div style="min-width:0;flex:1;">
+                <strong>${escapeHtml(f.name)}</strong>
+                <div class="muted-sm">${ctx.qty}${f.unit}: <strong>${m.kcal} kcal</strong> • P ${m.p}g • C ${m.c}g • G ${m.g}g</div>
+                ${f.lactose ? '<span class="chip chip-red">Lactose</span>' : ''}
+              </div>
+              <span class="qm-plus-btn sm">${SVG.plus}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bodyContent = `
+        <input id="ql-search-input" type="search" class="search-input" style="margin-bottom:8px;" placeholder="Buscar (ex: frango, ovos, aipim, arroz, whey)..." value="${escapeHtml(ctx.query)}" oninput="NutriApp.setQuickLogQuery(this.value)">
+        <div class="ql-qty-row">
+          ${[50, 100, 150, 200].map((q) => `<button class="opt-pill ${ctx.qty === q ? 'active' : ''}" onclick="NutriApp.setQuickLogQty(${q})">${q}g</button>`).join('')}
+          <div class="qty-input-wrap" style="width:82px;margin-left:auto;">
+            <input id="ql-qty-input" type="number" class="num-input" value="${ctx.qty}" min="5" step="5" onchange="NutriApp.setQuickLogQty(this.value)">
+            <span>g</span>
+          </div>
+        </div>
+        <div class="opt-row" style="margin-bottom:8px;">
+          <button class="opt-pill ${ctx.filterMode === 'all' ? 'active' : ''}" onclick="NutriApp.setQuickLogFilter('all')">Todos</button>
+          <button class="opt-pill ${ctx.filterMode === 'favs' ? 'active' : ''}" onclick="NutriApp.setQuickLogFilter('favs')">Favoritos</button>
+          <button class="opt-pill ${ctx.filterMode === 'recent' ? 'active' : ''}" onclick="NutriApp.setQuickLogFilter('recent')">Recentes</button>
+          <label class="switch-row" style="margin-left:auto;gap:6px;">
+            <input type="checkbox" ${ctx.hideLactose ? 'checked' : ''} onchange="NutriApp.toggleQuickLogLactose(this.checked)">
+            <span>Zero Lac.</span>
+          </label>
+        </div>
+        <div id="ql-results" class="swap-list">${listHtml || '<div class="empty-state">Nenhum alimento encontrado.</div>'}</div>
+      `;
+    } else if (ctx.tab === 'plan') {
+      const pm = plan.meals.find((x) => x.id === meal.id);
+      const optsHtml = pm ? pm.options.map((opt, idx) => {
+        const tot = sumItemsMacros(opt.items);
+        const ingNames = opt.items.map((it) => {
+          const f = window.FOODS[it.foodId];
+          return f ? `${f.name.split('(')[0].trim()} (${it.qty}${f.unit})` : '';
+        }).filter(Boolean).join(' • ');
+        return `
+          <div class="plan-card-opt" style="gap:6px;">
+            <div class="plan-card-head">
+              <strong>${escapeHtml(opt.label)}</strong>
+              <span class="plan-card-badge">${tot.kcal} kcal</span>
+            </div>
+            <div class="plan-card-desc">${escapeHtml(ingNames)}</div>
+            <div class="plan-card-macros" style="margin-bottom:4px;">
+              <span>P ${Math.round(tot.p)}g</span><span>C ${Math.round(tot.c)}g</span><span>G ${Math.round(tot.g)}g</span>
+            </div>
+            <button class="btn-primary sm" onclick="NutriApp.quickLogApplyOption('${meal.id}', ${idx})">Logar Opção Completa</button>
+          </div>
+        `;
+      }).join('') : '';
+      bodyContent = `<div class="plan-card-list">${optsHtml}</div>`;
+    } else if (ctx.tab === 'marmitas') {
+      const mHtml = state.marmitas.map((m) => {
+        const tot = sumItemsMacros(m.items);
+        return `
+          <div class="swap-opt" style="cursor:pointer;" onclick="NutriApp.quickLogApplyMarmita('${meal.id}', '${m.id}')">
+            <div style="min-width:0;flex:1;">
+              <strong>${escapeHtml(m.name)}</strong>
+              <div class="muted-sm">${tot.kcal} kcal • P ${Math.round(tot.p)}g • C ${Math.round(tot.c)}g • ${m.stock || 0} potes</div>
+            </div>
+            <span class="chip chip-green">Logar</span>
+          </div>
+        `;
+      }).join('');
+      bodyContent = `<div class="swap-list">${mHtml || '<div class="empty-state">Nenhuma marmita cadastrada.</div>'}</div>`;
+    } else if (ctx.tab === 'extras') {
+      bodyContent = `
+        <div class="plan-card-list">
+          <button class="plan-card-opt" onclick="NutriApp.openBarcodeScannerModal('${meal.id}')">
+            <div class="card-title-ico"><span class="ico-badge blue">${SVG.barcode}</span><strong>Scanner de Código de Barras</strong></div>
+            <div class="plan-card-desc">Leia produtos de mercado via câmera, foto ou EAN no Open Food Facts.</div>
+          </button>
+          <button class="plan-card-opt" onclick="NutriApp.openRestaurantModal()">
+            <div class="card-title-ico"><span class="ico-badge coral">${SVG.utensils}</span><strong>Comi Fora / Restaurante</strong></div>
+            <div class="plan-card-desc">Estimador rápido P/M/G para PF, churrasco, sushi, pizza e delivery.</div>
+          </button>
+          <button class="plan-card-opt" onclick="NutriApp.openExtraModal()">
+            <div class="card-title-ico"><span class="ico-badge green">${SVG.plus}</span><strong>Calorias / Macros Manuais</strong></div>
+            <div class="plan-card-desc">Digite diretamente as calorias e macros de qualquer alimento.</div>
+          </button>
+        </div>
+      `;
+    }
+
+    const fullHtml = `
+      <div class="opt-row" style="margin-bottom:10px;">${mealPills}</div>
+      <div id="ql-logged-box" class="ql-logged-strip">
+        <div class="section-head" style="margin-bottom:4px;">
+          <span class="muted-sm">Logado em <strong>${escapeHtml(meal.name)}</strong></span>
+          <strong>${loggedKcal} kcal</strong>
+        </div>
+        <div class="ql-chips-wrap">${loggedChips}</div>
+      </div>
+      <div class="ql-tabs">
+        <button class="ql-tab ${ctx.tab === 'search' ? 'active' : ''}" onclick="NutriApp.setQuickLogTab('search')">Buscar</button>
+        <button class="ql-tab ${ctx.tab === 'plan' ? 'active' : ''}" onclick="NutriApp.setQuickLogTab('plan')">Do Plano</button>
+        <button class="ql-tab ${ctx.tab === 'marmitas' ? 'active' : ''}" onclick="NutriApp.setQuickLogTab('marmitas')">Marmitas</button>
+        <button class="ql-tab ${ctx.tab === 'extras' ? 'active' : ''}" onclick="NutriApp.setQuickLogTab('extras')">Scanner / Fora</button>
+      </div>
+      <div id="ql-body-content">${bodyContent}</div>
+    `;
+
+    if (openFresh) {
+      openModal(`Logar • ${meal.name}`, fullHtml);
+    } else if (ctx.tab === 'search') {
+      // Atualiza apenas os resultados e o resumo sem perder o foco do teclado!
+      const resBox = document.getElementById('ql-results');
+      const logBox = document.getElementById('ql-logged-box');
+      if (resBox && logBox) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = bodyContent;
+        const newRes = tmp.querySelector('#ql-results');
+        if (newRes) resBox.innerHTML = newRes.innerHTML;
+        logBox.innerHTML = `
+          <div class="section-head" style="margin-bottom:4px;">
+            <span class="muted-sm">Logado em <strong>${escapeHtml(meal.name)}</strong></span>
+            <strong>${loggedKcal} kcal</strong>
+          </div>
+          <div class="ql-chips-wrap">${loggedChips}</div>
+        `;
+      } else {
+        openModal(`Logar • ${meal.name}`, fullHtml);
+      }
+    } else {
+      openModal(`Logar • ${meal.name}`, fullHtml);
+    }
   }
 
   // Modal de Troca Universal (TBCA + Curados, mesmo grupo ou todos os grupos + Favoritos/Recentes)
@@ -2232,6 +2502,7 @@
       saveState();
       if (modalType === 'swap') renderSwapModalContent(false);
       else if (modalType === 'add') renderAddFoodModalContent(false);
+      else if (modalType === 'quicklog') renderQuickLogModal(false);
     },
     openPickMarmitaModal,
     openUseMarmitaMealPicker,
@@ -2738,6 +3009,89 @@
       if (orbLbl) orbLbl.textContent = 'Timer';
       openTimerFastingModal();
       showToast('Timer cancelado.');
+    },
+    // === v3.6 MENU RÁPIDO DE LOG DE REFEIÇÃO ===
+    openQuickLogModal,
+    setQuickLogMeal(mealId) { if (ui.quickLogCtx) { ui.quickLogCtx.mealId = mealId; renderQuickLogModal(true); } },
+    setQuickLogTab(tab) { if (ui.quickLogCtx) { ui.quickLogCtx.tab = tab; renderQuickLogModal(true); } },
+    setQuickLogQuery(q) { if (ui.quickLogCtx) { ui.quickLogCtx.query = q; renderQuickLogModal(false); } },
+    setQuickLogQty(val) {
+      if (!ui.quickLogCtx) return;
+      ui.quickLogCtx.qty = Math.max(5, parseInt(val, 10) || 100);
+      renderQuickLogModal(true);
+    },
+    setQuickLogFilter(fm) { if (ui.quickLogCtx) { ui.quickLogCtx.filterMode = fm; renderQuickLogModal(true); } },
+    toggleQuickLogLactose(v) { if (ui.quickLogCtx) { ui.quickLogCtx.hideLactose = !!v; renderQuickLogModal(true); } },
+    quickLogAddFood(foodId) {
+      if (!ui.quickLogCtx) return;
+      const day = getCurrentDay();
+      const meal = day.meals.find((m) => m.id === ui.quickLogCtx.mealId);
+      const f = window.FOODS[foodId];
+      if (!meal || !f) return;
+      const qty = ui.quickLogCtx.qty || 100;
+      meal.skipped = false;
+      meal.items.push({ uid: makeUid(meal.id), foodId, qty, checked: true, userEdited: true });
+      state.lastMealAt = Date.now();
+      state.fastingStart = null;
+      recordRecentFood(foodId);
+      saveState();
+      renderToday();
+      renderQuickLogModal(false);
+      showToast(`+ ${f.name.split('(')[0].trim()} (${qty}${f.unit}) logado!`);
+    },
+    quickLogRemoveItem(mealId, uid) {
+      const day = getCurrentDay();
+      const meal = day.meals.find((m) => m.id === mealId);
+      if (!meal) return;
+      meal.items = meal.items.filter((i) => i.uid !== uid);
+      saveState();
+      renderToday();
+      renderQuickLogModal(false);
+    },
+    quickLogApplyOption(mealId, optIdx) {
+      const day = getCurrentDay();
+      const plan = getPlan();
+      const meal = day.meals.find((m) => m.id === mealId);
+      const pm = plan.meals.find((x) => x.id === mealId);
+      if (!meal || !pm || !pm.options[optIdx]) return;
+      meal.optionIndex = optIdx;
+      meal.marmitaName = null;
+      meal.skipped = false;
+      meal.items = pm.options[optIdx].items.map((it) => ({
+        uid: makeUid(meal.id),
+        foodId: it.foodId,
+        qty: it.qty,
+        checked: true,
+        userEdited: false
+      }));
+      state.lastMealAt = Date.now();
+      state.fastingStart = null;
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`${pm.options[optIdx].label} logada em ${meal.name}!`);
+    },
+    quickLogApplyMarmita(mealId, marmitaId) {
+      const day = getCurrentDay();
+      const meal = day.meals.find((m) => m.id === mealId);
+      const marm = state.marmitas.find((x) => x.id === marmitaId);
+      if (!meal || !marm) return;
+      meal.skipped = false;
+      meal.marmitaName = marm.name;
+      meal.items = marm.items.map((it) => ({
+        uid: makeUid('m'),
+        foodId: it.foodId,
+        qty: it.qty,
+        checked: true,
+        userEdited: false
+      }));
+      if (marm.stock > 0) marm.stock -= 1;
+      state.lastMealAt = Date.now();
+      state.fastingStart = null;
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`Marmita logada em ${meal.name}! (-1 pote)`);
     },
     closeModal
   };

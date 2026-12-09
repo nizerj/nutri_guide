@@ -108,14 +108,81 @@ window.normText = function (s) {
     .replace(/[\u0300-\u036f]/g, '');
 };
 
+// Stemming leve em português (plural -> singular) para facilitar buscas naturais
+function ptStem(tok) {
+  if (tok.length <= 3) return tok;
+  if (tok.endsWith('oes')) return tok.slice(0, -3) + 'ao'; // feijoes -> feijao
+  if (tok.endsWith('aes')) return tok.slice(0, -3) + 'ao'; // paes -> pao
+  if (tok.endsWith('is') && tok.length > 4) return tok.slice(0, -2) + 'l'; // pasteis -> pastel
+  if (tok.endsWith('es') && tok.length > 4 && !tok.endsWith('tes')) return tok.slice(0, -1);
+  if (tok.endsWith('s') && !tok.endsWith('ss') && !tok.endsWith('us')) return tok.slice(0, -1);
+  return tok;
+}
+
+// Sinônimos brasileiros comuns -> termos reais da TBCA/curados
+const FOOD_SYNONYMS = {
+  aipim: ['mandioca'],
+  macaxeira: ['mandioca'],
+  bife: ['patinho', 'alcatra', 'bovina', 'contrafile'],
+  carne: ['patinho', 'bovina', 'alcatra', 'acem'],
+  peixe: ['tilapia', 'salmao', 'sardinha', 'atum', 'merluza'],
+  whey: ['whey', 'proteina'],
+  shake: ['whey', 'proteina'],
+  zl: ['zero lactose'],
+  crepioca: ['tapioca', 'ovo'],
+  pure: ['batata'],
+  salada: ['salada', 'alface', 'rucula', 'tomate'],
+  verdura: ['salada', 'brocolis', 'espinafre', 'couve'],
+  legume: ['brocolis', 'abobrinha', 'cenoura'],
+  castanha: ['castanha', 'amendoas', 'nozes'],
+  paozinho: ['pao'],
+  omelete: ['ovo']
+};
+
+// Distância de edição <= 1 (ultra-rápida) para tolerar erros de digitação (ex: "aroz", "frnago", "batta")
+function isEditDist1(a, b) {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  if (la === lb) {
+    let diff = 0;
+    for (let i = 0; i < la; i++) {
+      if (a[i] !== b[i]) {
+        // Permite transposição adjacente (ex: "frnago" vs "frango")
+        if (i + 1 < la && a[i] === b[i + 1] && a[i + 1] === b[i]) {
+          i++;
+          diff++;
+        } else {
+          diff++;
+        }
+        if (diff > 1) return false;
+      }
+    }
+    return diff <= 1;
+  }
+  const s = la < lb ? a : b;
+  const l = la < lb ? b : a;
+  let i = 0, j = 0, diff = 0;
+  while (i < s.length && j < l.length) {
+    if (s[i] === l[j]) { i++; j++; }
+    else { diff++; j++; if (diff > 1) return false; }
+  }
+  return true;
+}
+
 // Hidrata os 5.116 alimentos oficiais da TBCA dentro de window.FOODS
 window.FOOD_SEARCH_INDEX = [];
+
+function indexFoodTokens(f) {
+  f._norm = window.normText(f.name + ' ' + (f.tags || []).join(' '));
+  f._nameNorm = window.normText(f.name);
+  f._words = f._nameNorm.split(/[^a-z0-9]+/).filter(Boolean);
+}
 
 (function hydrateTBCA() {
   // Indexa curados primeiro
   Object.values(window.FOODS).forEach((f) => {
     f.lactose = false;
-    f._norm = window.normText(f.name + ' ' + (f.tags || []).join(' '));
+    indexFoodTokens(f);
     window.FOOD_SEARCH_INDEX.push(f);
   });
 
@@ -152,9 +219,9 @@ window.FOOD_SEARCH_INDEX = [];
         step,
         curated: false,
         source: 'TBCA',
-        tags,
-        _norm: window.normText(row[1])
+        tags
       };
+      indexFoodTokens(food);
       window.FOODS[id] = food;
       window.FOOD_SEARCH_INDEX.push(food);
     }
@@ -244,16 +311,28 @@ window.calcEquivalentQty = function (fromId, fromQty, toId) {
   return window.calcSmartSubstitution(fromId, fromQty, toId).qty;
 };
 
-// Busca rápida multi-palavra sem acentos em todos os 5.170+ alimentos
+// Busca inteligente otimizada: sem acentos, plural/singular, sinônimos BR, tolerância a erros de digitação e boost de favoritos/recentes
 window.searchFoods = function (query, opts) {
   opts = opts || {};
   const group = opts.group || 'all';
   const excludeId = opts.excludeId || null;
   const hideLactose = !!opts.hideLactose;
   const limit = opts.limit || 45;
+  const favSet = opts.favorites ? new Set(opts.favorites) : null;
+  const recList = Array.isArray(opts.recentFoods) ? opts.recentFoods : null;
 
   const qNorm = window.normText(query).trim();
-  const tokens = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
+  const rawTokens = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
+  const wantsRaw = rawTokens.some((t) => t === 'cru' || t === 'crua');
+
+  // Prepara variantes por token (original + stem + sinônimos)
+  const tokenVariants = rawTokens.map((t) => {
+    const stem = ptStem(t);
+    const set = new Set([t, stem]);
+    if (FOOD_SYNONYMS[t]) FOOD_SYNONYMS[t].forEach((s) => set.add(s));
+    if (FOOD_SYNONYMS[stem]) FOOD_SYNONYMS[stem].forEach((s) => set.add(s));
+    return { orig: t, stem, variants: [...set] };
+  });
 
   const results = [];
   const idx = window.FOOD_SEARCH_INDEX;
@@ -264,22 +343,69 @@ window.searchFoods = function (query, opts) {
     if (group !== 'all' && f.group !== group) continue;
     if (hideLactose && f.lactose) continue;
 
-    let score = f.curated ? 1000 : 0;
-    if (tokens.length > 0) {
+    if (!f._nameNorm) indexFoodTokens(f);
+
+    let score = f.curated ? 160 : 0;
+    if (favSet && favSet.has(f.id)) score += 140;
+    if (recList) {
+      const rIdx = recList.indexOf(f.id);
+      if (rIdx >= 0) score += Math.max(30, 95 - rIdx * 5);
+    }
+
+    if (tokenVariants.length > 0) {
       let ok = true;
-      for (let t = 0; t < tokens.length; t++) {
-        const pos = f._norm.indexOf(tokens[t]);
-        if (pos === -1) { ok = false; break; }
-        if (pos === 0) score += 80;
-        else if (f._norm[pos - 1] === ' ' || f._norm[pos - 1] === ',') score += 40;
-        else score += 10;
+      for (let t = 0; t < tokenVariants.length; t++) {
+        const tv = tokenVariants[t];
+        let matched = false;
+        let bestTokScore = 0;
+
+        for (let v = 0; v < tv.variants.length; v++) {
+          const term = tv.variants[v];
+          const posName = f._nameNorm.indexOf(term);
+          if (posName !== -1) {
+            matched = true;
+            if (posName === 0) bestTokScore = Math.max(bestTokScore, v === 0 ? 280 : 190);
+            else if (f._nameNorm[posName - 1] === ' ' || f._nameNorm[posName - 1] === ',' || f._nameNorm[posName - 1] === '/') {
+              bestTokScore = Math.max(bestTokScore, v === 0 ? 140 : 95);
+            } else {
+              bestTokScore = Math.max(bestTokScore, 45);
+            }
+            break;
+          }
+          if (f._norm.indexOf(term) !== -1) {
+            matched = true;
+            bestTokScore = Math.max(bestTokScore, 35);
+            break;
+          }
+        }
+
+        // Tolerância a 1 erro de digitação para tokens >= 4 letras (ex: "aroz", "frnago", "batta")
+        if (!matched && tv.orig.length >= 4 && f._words) {
+          for (let w = 0; w < f._words.length; w++) {
+            const word = f._words[w];
+            if (word.length >= 4 && (isEditDist1(tv.orig, word) || isEditDist1(tv.stem, word))) {
+              matched = true;
+              bestTokScore = Math.max(bestTokScore, w === 0 ? 90 : 50);
+              break;
+            }
+          }
+        }
+
+        if (!matched) { ok = false; break; }
+        score += bestTokScore;
       }
       if (!ok) continue;
-      // Prefere nomes mais curtos/diretos quando empata
-      score -= Math.min(30, Math.floor(f.name.length / 4));
+
+      // Prefere alimentos prontos para consumo (cozido/grelhado/assado) antes de "cru" (salvo se o usuário digitou "cru")
+      if (!wantsRaw) {
+        if (/\b(cozid|grelhad|assad|refogad)/.test(f._nameNorm)) score += 35;
+        if (/\b(cru|crua)\b/.test(f._nameNorm)) score -= 25;
+      }
+
+      // Prefere nomes mais curtos/diretos
+      score -= Math.min(45, Math.floor(f.name.length / 3));
     } else if (!f.curated) {
-      // Sem busca digitada, mostra curados + primeiros itens TBCA do grupo
-      score -= 10;
+      score -= 20;
     }
 
     results.push({ f, score });
