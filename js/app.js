@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.6.0';
+  const APP_VERSION = '3.6.1';
   let uidCounter = 1;
 
   const SVG = {
@@ -556,6 +556,27 @@
   }
 
   // -------------------- ABA 2: DIÁRIO (REFEIÇÕES & CHECKLIST COMPLETO) --------------------
+  function buildExtrasCardHtml(day) {
+    if (!(day.extras || []).length) return '';
+    return `
+      <section class="card">
+        <div class="section-head">
+          <h3>Extras registrados hoje</h3>
+          <button class="text-btn" onclick="NutriApp.openExtraModal()">+ Adicionar</button>
+        </div>
+        ${day.extras.map((ex, i) => `
+          <div class="extra-row">
+            <div>
+              <strong>${escapeHtml(ex.name)}</strong>
+              <div class="muted-sm">${ex.kcal} kcal • P ${ex.p}g • C ${ex.c}g • G ${ex.g}g</div>
+            </div>
+            <button class="mini-btn del" onclick="NutriApp.removeExtra(${i})" title="Remover extra">✕</button>
+          </div>
+        `).join('')}
+      </section>
+    `;
+  }
+
   function renderMealsTab() {
     const view = computeDayView();
     const { day, targets, consumed, rebalanceMsg } = view;
@@ -564,6 +585,7 @@
 
     const kcalPct = Math.min(100, Math.round((consumed.kcal / Math.max(1, targets.kcal)) * 100));
     const mealsHtml = buildMealsChecklistHtml(view);
+    const extrasCardHtml = buildExtrasCardHtml(day);
 
     container.innerHTML = `
       <div class="date-strip">
@@ -588,8 +610,10 @@
       </section>
 
       ${mealsHtml}
+      ${extrasCardHtml}
 
       <div class="bottom-actions">
+        <button class="btn-outline sm" onclick="NutriApp.openExtraModal()">+ Extra</button>
         <button class="btn-outline sm" onclick="NutriApp.resetDay()">↻ Resetar dia</button>
       </div>
     `;
@@ -643,23 +667,19 @@
       `;
     }).join('');
 
-    const extrasHtml = (day.extras || []).length ? `
-      <section class="card">
-        <div class="section-head">
-          <h3>Extras registrados hoje</h3>
-          <button class="text-btn" onclick="NutriApp.openExtraModal()">+ Adicionar</button>
-        </div>
-        ${day.extras.map((ex, i) => `
-          <div class="extra-row">
-            <div>
-              <strong>${escapeHtml(ex.name)}</strong>
-              <div class="muted-sm">${ex.kcal} kcal • P ${ex.p}g • C ${ex.c}g • G ${ex.g}g</div>
-            </div>
-            <button class="mini-btn" onclick="NutriApp.removeExtra(${i})">✕</button>
+    const quickExtrasRows = (day.extras || []).map((ex, i) => `
+      <div class="quick-meal-row">
+        <div class="qm-left">
+          <div class="qm-title-row">
+            <span class="qm-dot partial"></span>
+            <strong>${escapeHtml(ex.name)}</strong>
+            <span class="chip chip-amber">Extra</span>
           </div>
-        `).join('')}
-      </section>
-    ` : '';
+          <div class="qm-sub">${ex.kcal} kcal • P ${ex.p}g • C ${ex.c}g • G ${ex.g}g</div>
+        </div>
+        <button class="mini-btn del" onclick="NutriApp.removeExtra(${i})" title="Remover extra">✕</button>
+      </div>
+    `).join('');
 
     const cutStatus = window.NutriFeatures.computeCuttingStatus(state);
     const dietBreakBanner = cutStatus.shouldSuggestBreak ? `
@@ -794,7 +814,7 @@
           </div>
           <button class="text-btn" onclick="NutriApp.setTab('meals')">Checklist ›</button>
         </div>
-        <div class="quick-meal-list">${quickMealRows}</div>
+        <div class="quick-meal-list">${quickMealRows}${quickExtrasRows}</div>
       </section>
 
       <!-- Bento 2-Colunas Flutuante (Estilo Samsung Health) -->
@@ -848,8 +868,6 @@
         </div>
         <div class="supp-grid">${suppPills || '<span class="muted-sm">Nenhum suplemento. Toque em Editar para adicionar.</span>'}</div>
       </section>
-
-      ${extrasHtml}
     `;
   }
 
