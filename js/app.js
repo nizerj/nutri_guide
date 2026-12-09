@@ -2,7 +2,7 @@
 
 (function () {
   const APP_KEY = 'nutriguide_state_v1';
-  const APP_VERSION = '3.6.1';
+  const APP_VERSION = '3.6.2';
   let uidCounter = 1;
 
   const SVG = {
@@ -81,6 +81,7 @@
     return {
       planId: plan.id,
       waterMl: 0,
+      waterLog: [],
       extras: [],
       meals
     };
@@ -577,6 +578,37 @@
     `;
   }
 
+  function buildWaterLogCardHtml(day, targets) {
+    const logs = Array.isArray(day.waterLog) ? day.waterLog : [];
+    const rowsHtml = logs.length
+      ? logs.map((entry, i) => `
+          <div class="extra-row">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="meal-time">${escapeHtml(entry.time)}</span>
+              <strong>+${entry.ml} ml</strong>
+            </div>
+            <button class="mini-btn del" onclick="NutriApp.removeWaterLog(${i})" title="Remover registro">✕</button>
+          </div>
+        `).join('')
+      : '<div class="muted-sm" style="padding:4px 0;">Nenhum registro de água com horário hoje.</div>';
+
+    return `
+      <section class="card card-water-tint">
+        <div class="section-head" style="margin-bottom:8px;">
+          <div class="card-title-ico">
+            <span class="ico-badge blue">${SVG.drop}</span>
+            <h3 style="margin:0;">Registros de Água</h3>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong class="water-val">${(day.waterMl / 1000).toFixed(2).replace('.', ',')} L</strong>
+            <button class="text-btn" onclick="NutriApp.addWater(250)">+250 ml</button>
+          </div>
+        </div>
+        ${rowsHtml}
+      </section>
+    `;
+  }
+
   function renderMealsTab() {
     const view = computeDayView();
     const { day, targets, consumed, rebalanceMsg } = view;
@@ -586,6 +618,7 @@
     const kcalPct = Math.min(100, Math.round((consumed.kcal / Math.max(1, targets.kcal)) * 100));
     const mealsHtml = buildMealsChecklistHtml(view);
     const extrasCardHtml = buildExtrasCardHtml(day);
+    const waterLogHtml = buildWaterLogCardHtml(day, targets);
 
     container.innerHTML = `
       <div class="date-strip">
@@ -611,6 +644,7 @@
 
       ${mealsHtml}
       ${extrasCardHtml}
+      ${waterLogHtml}
 
       <div class="bottom-actions">
         <button class="btn-outline sm" onclick="NutriApp.openExtraModal()">+ Extra</button>
@@ -2364,9 +2398,36 @@
     },
     addWater(ml) {
       const day = getCurrentDay();
+      if (!Array.isArray(day.waterLog)) day.waterLog = [];
       day.waterMl = Math.max(0, (day.waterMl || 0) + ml);
+      if (ml > 0) {
+        const now = new Date();
+        const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        day.waterLog.push({ time, ml });
+      } else if (ml < 0 && day.waterLog.length) {
+        let toSub = Math.abs(ml);
+        while (toSub > 0 && day.waterLog.length) {
+          const last = day.waterLog[day.waterLog.length - 1];
+          if (last.ml <= toSub) {
+            toSub -= last.ml;
+            day.waterLog.pop();
+          } else {
+            last.ml -= toSub;
+            toSub = 0;
+          }
+        }
+      }
       saveState();
       renderToday();
+    },
+    removeWaterLog(idx) {
+      const day = getCurrentDay();
+      if (!Array.isArray(day.waterLog) || !day.waterLog[idx]) return;
+      const removed = day.waterLog.splice(idx, 1)[0];
+      day.waterMl = Math.max(0, (day.waterMl || 0) - (removed.ml || 0));
+      saveState();
+      renderToday();
+      showToast(`Removido registro de água (${removed.time})`);
     },
     toggleItem(mealId, uid) {
       const view = computeDayView();
